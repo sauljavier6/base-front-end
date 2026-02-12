@@ -87,7 +87,7 @@ const AdminLayout = () => {
                 </svg>
               </button>
               <img
-                src="/logo.jpg"
+                src="/logo.jpeg"
                 className="h-8 me-3 rounded"
                 alt="FlowBite Logo"
               />

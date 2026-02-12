@@ -88,7 +88,7 @@ export default function Header() {
               </svg>
             </div>
             <h2 className="text-xl font-black uppercase tracking-tighter">
-              valentto mx
+              NexoShop
             </h2>
           </div>
 
