@@ -1,5 +1,4 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import AdminLayout from "../components/layout/poslayout/AdminLayout";
 
 import DashboardPage from "../pages/Dashboard";
 import ProductsPage from "../pages/productpage/ProductsPage";
@@ -12,7 +11,6 @@ import CajasPage from "../pages/cajaspage/CajasPage";
 import ComprasPage from "../pages/compraspage/ComprasPage";
 import SuppliersPage from "../pages/supplierspage/SuppliersPage";
 import FacturasPage from "../pages/facturaspage/FacturasPage";
-import HomePage from "../pages/ecommercepages/homepage/Homepage";
 import EcommerceLayout from "../components/layout/ecommercelayout/EcommerceLayout";
 
 import EProductsPage from "../pages/ecommercepages/productpage/ProductPage";
@@ -27,6 +25,8 @@ import FacturacionPage from "../pages/facturacionpage/FacturacionPage";
 import RoleRoute from "./RoleRoute";
 import PayPage from "../pages/ecommercepages/paypage/PayPage";
 import CategoryPage from "../pages/categorypage/CategoryPage";
+import PosLayout from "../components/layout/poslayout/PosLayout";
+import CreditApplicationPage from "../pages/ecommercepages/creditapplication/CreditApplicationPage";
 
 const AppRoutes = () => {
   return (
@@ -37,7 +37,7 @@ const AppRoutes = () => {
       </Route>
 
       <Route path="/" element={<EcommerceLayout />}>
-        <Route index element={<HomePage />} />
+        <Route index element={<EProductsPage />} />
         <Route path="productos" element={<EProductsPage />} />
         <Route path="productos/:id" element={<EProductsPage />} />
         <Route path="carrito" element={<CartPage />} />
@@ -45,11 +45,12 @@ const AppRoutes = () => {
         <Route path="stripe" element={<PayPage />} />
         <Route path="cotizaciones" element={<QuotesCart />} />
         <Route path="nosotros" element={<WePage />} />
+        <Route path="credito/solicitud" element={<CreditApplicationPage />} />
       </Route>
 
       {/* Rutas protegidas */}
       <Route element={<ProtectedRoute />}>
-        <Route path="/pos" element={<AdminLayout />}>
+        <Route path="/pos" element={<PosLayout />}>
         
           {/* Admin + Trabajador */}
           <Route element={<RoleRoute allow={["Administrador", "Trabajador"]} />} >

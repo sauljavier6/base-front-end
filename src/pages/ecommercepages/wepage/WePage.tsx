@@ -1,50 +1,80 @@
-
-
-const WePage = () => {
+﻿const WePage = () => {
   return (
-    <section className="max-w-3xl mx-auto my-8 px-4 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold text-center mb-4">Sobre Nosotros</h1>
-      <p className="text-gray-700 mb-6 text-justify">
-        Bienvenidos a <span className="font-semibold">Medicare TJ</span>, tu clínica de confianza en
-        Tijuana. Nos dedicamos a proporcionar atención médica de calidad, accesible y personalizada,
-        con un enfoque cálido y profesional en cada una de nuestras consultas.
-      </p>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div>
-          <h2 className="text-xl font-semibold mb-2">Nuestra Misión</h2>
-          <p className="text-gray-600">
-            Brindar atención de salud confiable y humana, combinando tecnología avanzada con un trato
-            cercano, para que te sientas acompañado y bien cuidado en cada visita.
-          </p>
-        </div>
-        <div>
-          <h2 className="text-xl font-semibold mb-2">Nuestra Visión</h2>
-          <p className="text-gray-600">
-            Ser reconocidos como la mejor alternativa en cuidado médico local, donde cada paciente
-            encuentre seguridad, confianza y resultados integrales.
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-6">
-        <h2 className="text-xl font-semibold mb-2">Lo que nos distingue</h2>
-        <ul className="list-disc list-inside text-gray-600 space-y-2">
-          <li>Atención totalmente personalizada</li>
-          <li>Profesionales dedicados y capacitados</li>
-          <li>Infraestructura médica moderna y segura</li>
-          <li>Valores de ética, cercanía y responsabilidad</li>
-        </ul>
-      </div>
-
-      <div className="mt-6">
-        <h2 className="text-xl font-semibold mb-2">¿Por qué elegirnos?</h2>
-        <p className="text-gray-600">
-          Medicare TJ está a tu lado cuando más lo necesitas: desde consultas generales hasta
-          tratamientos especializados, siempre con honestidad, sensibilidad y pasión por servir.
+    <main className="w-full px-5 md:px-10 lg:px-16 py-10 space-y-10">
+      <section className="bg-white border border-slate-200 rounded-2xl p-6 md:p-10">
+        <p className="text-xs font-bold uppercase tracking-widest text-primary mb-3">Sobre PhoneCredit</p>
+        <h1 className="text-3xl md:text-4xl font-black text-primary leading-tight mb-4">
+          Financiamiento simple y transparente para tu proximo celular
+        </h1>
+        <p className="text-slate-600 max-w-3xl leading-relaxed">
+          En <span className="font-semibold text-primary">PhoneCredit</span> ayudamos a las personas a
+          estrenar smartphone con planes de pago claros, aprobacion rapida y acompanamiento en cada
+          paso del proceso. Nuestro objetivo es que compres con confianza, sin letras pequenas y con
+          opciones que se adapten a tu presupuesto.
         </p>
-      </div>
-    </section>
+      </section>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <article className="bg-white border border-slate-200 rounded-2xl p-6">
+          <h2 className="text-xl font-bold text-primary mb-3">Nuestra mision</h2>
+          <p className="text-slate-600 leading-relaxed">
+            Facilitar el acceso a tecnologia movil por medio de creditos accesibles, procesos agiles y
+            asesoria personalizada para cada cliente.
+          </p>
+        </article>
+        <article className="bg-white border border-slate-200 rounded-2xl p-6">
+          <h2 className="text-xl font-bold text-primary mb-3">Nuestra vision</h2>
+          <p className="text-slate-600 leading-relaxed">
+            Ser la opcion mas confiable de financiamiento para celulares, destacando por servicio,
+            transparencia y soluciones reales para nuestros clientes.
+          </p>
+        </article>
+      </section>
+
+      <section className="bg-white border border-slate-200 rounded-2xl p-6 md:p-8">
+        <h2 className="text-2xl font-black text-primary mb-6">Como funciona</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="rounded-xl border border-slate-200 p-5">
+            <p className="text-sm font-black text-primary mb-2">1. Elige tu modelo</p>
+            <p className="text-sm text-slate-600">Selecciona el equipo que quieres desde nuestro catalogo.</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 p-5">
+            <p className="text-sm font-black text-primary mb-2">2. Completa tu solicitud</p>
+            <p className="text-sm text-slate-600">Captura tus datos y documentos para evaluacion de credito.</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 p-5">
+            <p className="text-sm font-black text-primary mb-2">3. Recibe respuesta</p>
+            <p className="text-sm text-slate-600">Te damos seguimiento rapido para formalizar tu compra.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <article className="bg-white border border-slate-200 rounded-2xl p-6">
+          <h2 className="text-xl font-bold text-primary mb-4">Lo que nos diferencia</h2>
+          <ul className="space-y-3 text-slate-600">
+            <li>- Aprobacion rapida y proceso guiado.</li>
+            <li>- Planes de pago semanales o mensuales.</li>
+            <li>- Costos claros, sin cargos ocultos.</li>
+            <li>- Atencion personalizada antes y despues de tu compra.</li>
+          </ul>
+        </article>
+
+        <article className="bg-white border border-slate-200 rounded-2xl p-6">
+          <h2 className="text-xl font-bold text-primary mb-4">Compromiso con el cliente</h2>
+          <p className="text-slate-600 leading-relaxed">
+            Queremos relaciones de largo plazo, no solo una venta. Por eso priorizamos claridad en las
+            condiciones, soporte continuo y una experiencia de compra segura en todo momento.
+          </p>
+          <div className="mt-5 rounded-xl bg-primary/5 border border-primary/10 p-4">
+            <p className="text-sm font-semibold text-primary">
+              Si tienes dudas sobre requisitos, pagos o estatus de tu solicitud, nuestro equipo esta
+              listo para ayudarte.
+            </p>
+          </div>
+        </article>
+      </section>
+    </main>
   );
 };
 

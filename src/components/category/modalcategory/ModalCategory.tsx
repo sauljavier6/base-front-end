@@ -15,7 +15,7 @@ interface Props {
 
 export default function ModalCategory({ onClose, onCreated, onEdit }: Props) {
   const [description, setDescription] = useState("");
-  const [genero, setGenero] = useState("");
+  const [gama, setGama] = useState("");
 
   const queryClient = useQueryClient();
 
@@ -28,26 +28,21 @@ export default function ModalCategory({ onClose, onCreated, onEdit }: Props) {
   useEffect(() => {
     if (data?.data) {
       setDescription(data.data.Description);
-      setGenero(data.data.Genero);
+      setGama(data.data.Gama || data.data.Genero || "");
     }
   }, [data]);
 
   const mutation = useMutation({
     mutationFn: onEdit
-      ? (payload: any) =>
-          updateCategory({ id: onEdit, data: payload })
+      ? (payload: any) => updateCategory({ id: onEdit, data: payload })
       : postCategory,
-
-    onSuccess: (data) => {
-      toast.success(onEdit ? "Categoría actualizada" : "Categoría creada");
+    onSuccess: (res: any) => {
+      toast.success(onEdit ? "Categoria actualizada" : "Categoria creada");
       queryClient.invalidateQueries({ queryKey: ["category"] });
-      onCreated?.(data.ID_Category);
+      onCreated?.(res.ID_Category);
       onClose();
     },
-    onError: () =>
-      toast.error(
-        onEdit ? "Error al actualizar" : "Error al crear categoría"
-      ),
+    onError: () => toast.error(onEdit ? "Error al actualizar" : "Error al crear categoria"),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -56,47 +51,58 @@ export default function ModalCategory({ onClose, onCreated, onEdit }: Props) {
 
     mutation.mutate({
       Description: description,
-      Genero: genero,
+      Genero: gama,
     });
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-6 w-full max-w-sm">
-        <h2 className="text-lg font-bold mb-4">
-          {onEdit ? "Editar categoría" : "Nueva categoría"}
-        </h2>
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4">
+      <div className="bg-white rounded-xl border border-primary/10 shadow-xl p-6 w-full max-w-md">
+        <div className="flex justify-between items-center border-b border-primary/10 pb-3 mb-4">
+          <h2 className="text-xl font-black text-primary">
+            {onEdit ? "Editar Categoria" : "Nueva Categoria"}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-lg hover:bg-primary/5 transition-colors"
+          >
+            <span className="material-symbols-outlined text-primary/70">close</span>
+          </button>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Descripcion"
-            className="w-full border px-3 py-2 rounded"
+            className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
           />
 
           <select
-            value={genero}
-            onChange={(e) => setGenero(e.target.value)}
-            className="w-full border px-3 py-2 rounded"
+            value={gama}
+            onChange={(e) => setGama(e.target.value)}
+            className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
           >
             <option value="" disabled>
-              Seleccione opción
+              Selecciona una gama
             </option>
-            <option value="Hombre">Hombre</option>
-            <option value="Mujer">Mujer</option>
-            <option value="Niño">Niño</option>
-            <option value="Niña">Niña</option>
-            <option value="Unisex">Unisex</option>
+            <option value="Alta">Alta</option>
+            <option value="Media">Media</option>
+            <option value="Baja">Baja</option>
           </select>
 
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose}>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-lg border border-primary/20 text-primary/70 hover:bg-primary/5 transition-colors"
+            >
               Cancelar
             </button>
             <button
               type="submit"
-              className="bg-black text-white px-4 py-2 rounded"
+              className="px-4 py-2 rounded-lg bg-primary text-white font-semibold hover:bg-primary/90 transition-colors"
             >
               {onEdit ? "Actualizar" : "Crear"}
             </button>

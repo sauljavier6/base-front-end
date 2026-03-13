@@ -1,159 +1,229 @@
-import { useRef, useState } from 'react';
-import { registerUser } from '../../../api/authApi/authApi';
-import { useMutation } from '@tanstack/react-query';
-import { toast } from 'react-toastify';
+import { useRef, useState } from "react";
+import { registerUser } from "../../../api/authApi/authApi";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "react-toastify";
 
 interface LoginProps {
   onBack?: (onBack: boolean) => void;
 }
 
 export default function Register({ onBack }: LoginProps) {
+  const [showPassword, setShowPassword] = useState(false);
+
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
+    name: "",
+    email: "",
     imagen: null as File | null,
-    password: '',
-    phone: ''
+    password: "",
+    phone: "",
   });
 
-
-    const { mutate } = useMutation({
+  const { mutate } = useMutation({
     mutationFn: registerUser,
     onError: (error) => {
-        toast.error(`${error.message}`, {
+      toast.error(`${error.message}`, {
         position: "top-right",
-        });
+      });
     },
     onSuccess: () => {
-        resetForm();
-        toast.success("Usuario registrado con éxito", {
+      resetForm();
+      toast.success("Usuario registrado con éxito", {
         position: "top-right",
         progressClassName: "custom-progress",
-        });
+      });
     },
-    });
+  });
 
-    const resetForm = () => {
+  const resetForm = () => {
     setFormData({
-        name: '',
-        email: '',
-        imagen: null,
-        password: '',
-        phone: ''
+      name: "",
+      email: "",
+      imagen: null,
+      password: "",
+      phone: "",
     });
 
     if (fileInputRef.current) {
-    fileInputRef.current.value = '';
+      fileInputRef.current.value = "";
     }
-    };
+  };
 
+  console.log(formData);
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     mutate(formData);
-    };
+  };
 
-    const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-    return (
-        <div className="min-h-190 flex flex-col items-center justify-center bg-white">
-        <form
-            onSubmit={handleSubmit}
-            className="bg-white p-8 rounded-lg shadow-[0_0_15px_rgba(0,0,0,0.2)] w-full max-w-sm"
-        >
-            <h2 className="text-2xl font-bold mb-4 text-center">Registrate</h2>
+  return (
+    <div className="bg-background-light dark:bg-background-dark font-display">
+      <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-mesh p-4">
+        <div className="w-full max-w-[520px] bg-white rounded-xl shadow-xl border border-primary/5 overflow-hidden">
+          <div className="p-8 pb-0 text-center">
+            <h1 className="text-primary text-3xl font-black leading-tight tracking-tight">
+              Admin Account Creation
+            </h1>
+            <p className="text-slate-500 text-sm mt-2">
+              Register new internal personnel to the credit management system.
+            </p>
+          </div>
+          <form onSubmit={handleSubmit} className="p-8 space-y-5">
+            <div className="grid grid-cols-1 gap-5">
+              <div className="flex flex-col items-center gap-3">
+                <label className="text-primary text-sm font-semibold uppercase tracking-wide">
+                  Profile Image
+                </label>
 
-            <div className="mb-4">
-            <label className="block text-sm font-medium">Nombre</label>
-            <input
-                type="text"
-                id='name'
-                name='name'
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring focus:ring-blue-200"
-                required
-            />
+                <div className="relative">
+                  <div className="w-28 h-28 rounded-full border-2 border-dashed border-primary/40 flex items-center justify-center overflow-hidden bg-slate-50">
+                    {formData.imagen ? (
+                      <img
+                        src={URL.createObjectURL(formData.imagen)}
+                        alt="preview"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="material-symbols-outlined text-4xl text-primary/40">
+                        add_a_photo
+                      </span>
+                    )}
+                  </div>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        imagen: e.target.files ? e.target.files[0] : null,
+                      })
+                    }
+                  />
+                </div>
+
+                <span className="text-xs text-slate-400">
+                  Click para subir imagen
+                </span>
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-primary text-sm font-semibold uppercase tracking-wide">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">
+                    person
+                  </span>
+                  <input
+                    className="w-full pl-10 pr-4 py-3 rounded-lg border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all placeholder:text-slate-400"
+                    placeholder="John Doe"
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData({ ...formData, name: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-primary text-sm font-semibold uppercase tracking-wide">
+                  Email
+                </label>
+                <div className="relative">
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">
+                    mail
+                  </span>
+                  <input
+                    className="w-full pl-10 pr-4 py-3 rounded-lg border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all placeholder:text-slate-400"
+                    placeholder="j.doe@company.com"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) =>
+                      setFormData({ ...formData, email: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-primary text-sm font-semibold uppercase tracking-wide">
+                  Phone
+                </label>
+                <div className="relative">
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">
+                    phone
+                  </span>
+                  <input
+                    className="w-full pl-10 pr-4 py-3 rounded-lg border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all placeholder:text-slate-400"
+                    placeholder="123-456-7890"
+                    type="tel"
+                    value={formData.phone}
+                    onChange={(e) =>
+                      setFormData({ ...formData, phone: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-primary text-sm font-semibold uppercase tracking-wide">
+                  Password
+                </label>
+                <div className="relative">
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">
+                    key
+                  </span>
+                  <input
+                    className="w-full pl-10 pr-12 py-3 rounded-lg border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all placeholder:text-slate-400"
+                    placeholder="••••••••"
+                    type={showPassword ? "text" : "password"}
+                    value={formData.password}
+                    onChange={(e) =>
+                      setFormData({ ...formData, password: e.target.value })
+                    }
+                  />
+                  <button
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors"
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    <span className="material-symbols-outlined text-[20px]">
+                      {showPassword ? "visibility_off" : "visibility"}
+                    </span>
+                  </button>
+                </div>
+              </div>
             </div>
-
-            <div className="mb-4">
-            <label className="block text-sm font-medium">Correo electrónico</label>
-            <input
-                type="email"
-                id='email'
-                name='email'
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring focus:ring-blue-200"
-                required
-            />
+            <div className="pt-4">
+              <button
+                className="w-full bg-accent-cyan text-primary font-bold py-4 rounded-lg shadow-lg shadow-accent-cyan/20 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 text-base"
+                type="submit"
+              >
+                <span className="material-symbols-outlined font-bold">
+                  how_to_reg
+                </span>
+                CREATE ACCOUNT
+              </button>
             </div>
-
-            <div className="mb-6">
-            <label className="block text-sm font-medium">Telefono</label>
-            <input
-                type="tel"
-                id='phone'
-                name='phone'
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring focus:ring-blue-200"
-                required
-            />
-            </div>
-
-            {formData.imagen && (
-            <img
-                src={URL.createObjectURL(formData.imagen)}
-                alt="Vista previa"
-                className="mt-4 w-80 h-80 rounded object-cover"
-            />
-            )}
-
-            <div className="mb-6">
-            <label className="block text-sm font-medium">FOTO</label>
-            <input
-            type="file"
-            id="imagen"
-            name="imagen"
-            accept="image/*"
-            ref={fileInputRef}
-            onChange={(e) =>
-                setFormData({ ...formData, imagen: e.target.files?.[0] || null })
-            }
-            className="w-full mt-1 px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring focus:ring-blue-200"
-            required
-            />
-            </div>
-
-            <div className="mb-6">
-            <label className="block text-sm font-medium">Contraseña</label>
-            <input
-                type="password"
-                id='password'
-                name='password'
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring focus:ring-blue-200"
-                required
-            />
-            </div>
-
+            <p className="text-slate-400 text-[11px] text-center leading-relaxed">
+              All registration actions are logged for security auditing. IP
+              addresses and timestamps are recorded for every account created.
+            </p>
+          </form>
+          <div className="bg-slate-50 px-8 py-5 border-t border-slate-100 flex justify-center">
             <button
-            type="submit"
-            className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition"
+              className="text-primary text-sm font-semibold hover:underline flex items-center gap-1"
+              onClick={() => onBack?.(false)}
             >
-            Guardar
+              <span className="material-symbols-outlined text-sm">
+                arrow_back
+              </span>
+              Back to Admin Dashboard
             </button>
-        </form>
-
-        {/* Enlace a login */}
-        <p className="mt-4 text-sm text-gray-600">
-            ¿No tienes cuenta?{" "}
-            <span className="text-blue-600 hover:underline cursor-pointer" onClick={() => onBack?.(false)}>
-            Iniciar Sesión
-            </span>
-        </p>
+          </div>
         </div>
-    );
+      </div>
+    </div>
+  );
 }

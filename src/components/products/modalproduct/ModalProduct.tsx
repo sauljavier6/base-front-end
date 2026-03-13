@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import styles from "./ModalProducts.module.scss";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import {
@@ -31,33 +30,33 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
         Purchaseprice: 0,
       },
     ],
-    Imagenes: [] as { file: File; preview: string }[],
+    Imagenes: [] as any[],
     ID_Iva: 0,
   });
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (onEdit) {
-      const fetchProduct = async () => {
-        try {
-          const data = await getProductById(onEdit);
-          setProducts({
-            Description: data.Description,
-            ID_Category: data.ID_Category,
-            Code: data.Code,
-            Codesat: data.Codesat,
-            StockData: data.Stock || [],
-            Imagenes: data.Imagenes,
-            ID_Iva: data.ID_Iva,
-          });
-        } catch (error) {
-          console.error("Error cargando producto:", error);
-        }
-      };
+    if (!onEdit) return;
 
-      fetchProduct();
-    }
+    const fetchProduct = async () => {
+      try {
+        const data = await getProductById(onEdit);
+        setProducts({
+          Description: data.Description,
+          ID_Category: data.ID_Category,
+          Code: data.Code,
+          Codesat: data.Codesat,
+          StockData: data.Stock || [],
+          Imagenes: data.Imagenes || [],
+          ID_Iva: data.ID_Iva,
+        });
+      } catch (error) {
+        console.error("Error loading product:", error);
+      }
+    };
+
+    fetchProduct();
   }, [onEdit]);
 
   const { data: categoryData } = useQuery({
@@ -80,12 +79,14 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
     onSuccess: () => {
       resetForm();
       onClose();
-      toast.success("Producto registrado con éxito", { position: "top-right" });
+      toast.success("Producto registrado con exito", { position: "top-right" });
       queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["catalog-products"] });
+      queryClient.refetchQueries({ queryKey: ["catalog-products"], type: "active" });
     },
   });
 
-  const { mutate: updatemutate } = useMutation({
+  const { mutate: updateMutate } = useMutation({
     mutationFn: updateProduct,
     onError: (error: any) => {
       toast.error(`${error.message}`, { position: "top-right" });
@@ -93,10 +94,12 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
     onSuccess: () => {
       resetForm();
       onClose();
-      toast.success("Producto actualizado con éxito", {
+      toast.success("Producto actualizado con exito", {
         position: "top-right",
       });
       queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["catalog-products"] });
+      queryClient.refetchQueries({ queryKey: ["catalog-products"], type: "active" });
     },
   });
 
@@ -124,14 +127,14 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
     e.preventDefault();
 
     if (onEdit) {
-      const newdata = {
+      updateMutate({
         ...products,
         ID_Product: onEdit,
-      };
-      updatemutate(newdata);
-    } else {
-      mutate(products);
+      } as any);
+      return;
     }
+
+    mutate(products as any);
   };
 
   const handleClose = () => {
@@ -163,13 +166,14 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const value = parseInt(e.target.value);
+    const value = parseInt(e.target.value, 10);
 
     if (value === -1) {
       setOpenCategoryModal(true);
-    } else {
-      setProducts({ ...products, ID_Category: value });
+      return;
     }
+
+    setProducts({ ...products, ID_Category: value });
   };
 
   const isFormValid = () => {
@@ -198,22 +202,22 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (files) {
-      const newImages = Array.from(files).map((file) => ({
-        file,
-        preview: URL.createObjectURL(file),
-      }));
+    if (!files) return;
 
-      if (products.Imagenes.length + newImages.length > 5) {
-        alert("Solo puedes subir 5 imágenes.");
-        return;
-      }
+    const newImages = Array.from(files).map((file) => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }));
 
-      setProducts({
-        ...products,
-        Imagenes: [...products.Imagenes, ...newImages],
-      });
+    if (products.Imagenes.length + newImages.length > 5) {
+      alert("Solo puedes subir 5 imagenes.");
+      return;
     }
+
+    setProducts({
+      ...products,
+      Imagenes: [...products.Imagenes, ...newImages],
+    });
   };
 
   const removeImage = (index: number) => {
@@ -225,21 +229,21 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
   return (
     <>
       <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4">
-        <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-          {/* Header */}
-          <div className="flex justify-between items-center border-b pb-3 mb-4">
-            <h2 className="text-xl font-bold text-gray-800">Crear Producto</h2>
+        <div className="bg-white rounded-xl border border-primary/10 shadow-xl p-6 w-full max-w-5xl max-h-[90vh] overflow-y-auto">
+          <div className="flex justify-between items-center border-b border-primary/10 pb-3 mb-4">
+            <h2 className="text-xl font-black text-primary">
+              {onEdit ? "Editar Producto" : "Agregar Producto"}
+            </h2>
             <button
               onClick={handleClose}
-              className="p-2 rounded hover:bg-gray-100"
+              className="p-2 rounded-lg hover:bg-primary/5 transition-colors"
+              type="button"
             >
-              <img src="/icons/close.png" alt="Cerrar" className="w-5 h-5" />
+              <span className="material-symbols-outlined text-primary/70">close</span>
             </button>
           </div>
 
-          {/* Formulario */}
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Inputs básicos */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <input
                 type="text"
@@ -249,7 +253,7 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
                   setProducts({ ...products, Description: e.target.value })
                 }
                 placeholder="Nombre del producto"
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
+                className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
               />
 
               <select
@@ -257,22 +261,19 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
                 name="ID_Category"
                 value={products.ID_Category}
                 onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
+                className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
               >
-                <option value="">Selecciona categoría</option>
+                <option value="">Selecciona categoria</option>
                 {categoryData?.data?.map((cat: any) => (
                   <option key={cat.ID_Category} value={cat.ID_Category}>
                     {cat.Description}
                   </option>
                 ))}
-                <option
-                  disabled
-                  className="bg-gray-100 text-gray-500 text-sm font-medium"
-                >
+                <option disabled className="bg-gray-100 text-gray-500 text-sm font-medium">
                   ---------------------------
                 </option>
-                <option value={-1} className="text-blue-600 font-semibold">
-                  ➕ Crear nueva categoría
+                <option value={-1} className="text-primary font-semibold">
+                  + Crear nueva categoria
                 </option>
               </select>
 
@@ -284,8 +285,8 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
                 onChange={(e) =>
                   setProducts({ ...products, Code: e.target.value })
                 }
-                placeholder="Código del producto"
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
+                placeholder="Codigo del producto"
+                className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
               />
 
               <select
@@ -295,7 +296,7 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
                 onChange={(e) => {
                   setProducts({ ...products, ID_Iva: Number(e.target.value) });
                 }}
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
+                className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
               >
                 <option value="">Selecciona IVA</option>
                 {ivaData?.data?.map((cat: any) => (
@@ -305,14 +306,13 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
                 ))}
               </select>
 
-              {/* Input de imágenes */}
               <input
                 type="file"
                 ref={fileInputRef}
                 onChange={handleImageChange}
                 accept="image/*"
                 multiple
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
+                className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
               />
 
               <input
@@ -323,43 +323,45 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
                 onChange={(e) =>
                   setProducts({ ...products, Codesat: e.target.value })
                 }
-                placeholder="Código SAT"
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
+                placeholder="Codigo SAT"
+                className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
               />
             </div>
 
-            {/* Galería de imágenes */}
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
-              {products.Imagenes.map((img, index) => (
-                <div
-                  key={index}
-                  className="relative w-full aspect-square border rounded-md overflow-hidden"
-                >
-                  <img
-                    src={
-                      img.preview ||
-                      `${import.meta.env.VITE_API_URL_IMAGES}${img}`
-                    }
-                    alt={`Preview ${index}`}
-                    className="w-full h-full object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeImage(index)}
-                    className="absolute top-1 right-1 bg-red-500 text-white text-xs px-1 rounded-full hover:bg-red-600"
+              {products.Imagenes.map((img, index) => {
+                const imageUrl =
+                  typeof img === "string"
+                    ? `${import.meta.env.VITE_API_URL_IMAGES}${img}`
+                    : img.preview;
+
+                return (
+                  <div
+                    key={index}
+                    className="relative w-full aspect-square border border-primary/10 rounded-lg overflow-hidden"
                   >
-                    ✕
-                  </button>
-                </div>
-              ))}
+                    <img
+                      src={imageUrl}
+                      alt={`Preview ${index}`}
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      className="absolute top-1 right-1 bg-red-500 text-white text-xs px-1 rounded-full hover:bg-red-600"
+                    >
+                      x
+                    </button>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Stock del producto */}
             <div className="space-y-4">
               {products.StockData.map((stock, index) => (
                 <div
                   key={index}
-                  className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 border-t pt-2"
+                  className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 border-t border-primary/10 pt-4"
                 >
                   <input
                     type="text"
@@ -369,8 +371,8 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
                       newStock[index].Description = e.target.value;
                       setProducts({ ...products, StockData: newStock });
                     }}
-                    placeholder="Descripción"
-                    className="w-full px-2 py-2 border rounded-md focus:ring-2 focus:ring-blue-400"
+                    placeholder="Descripcion"
+                    className="w-full px-3 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
                   />
 
                   <input
@@ -382,7 +384,7 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
                       setProducts({ ...products, StockData: newStock });
                     }}
                     placeholder="Stock"
-                    className="w-full px-2 py-2 border rounded-md focus:ring-2 focus:ring-blue-400"
+                    className="w-full px-3 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
                   />
 
                   <input
@@ -394,7 +396,7 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
                       setProducts({ ...products, StockData: newStock });
                     }}
                     placeholder="Precio venta"
-                    className="w-full px-2 py-2 border rounded-md focus:ring-2 focus:ring-blue-400"
+                    className="w-full px-3 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
                   />
 
                   <input
@@ -406,40 +408,38 @@ const ModalProduct = ({ onClose, onEdit }: ModalProductProps) => {
                       setProducts({ ...products, StockData: newStock });
                     }}
                     placeholder="Precio compra"
-                    className="w-full px-2 py-2 border rounded-md focus:ring-2 focus:ring-blue-400"
+                    className="w-full px-3 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
                   />
                 </div>
               ))}
             </div>
 
-            {/* Botones variantes */}
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <button
                 type="button"
                 onClick={addInput}
-                className={styles.buttonfacturar}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-colors"
               >
-                Añadir variante
+                Anadir variante
               </button>
               <button
                 type="button"
                 onClick={removeInput}
-                className={styles.removeButton}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors"
               >
                 Eliminar variante
               </button>
             </div>
 
-            {/* Botón Guardar */}
             <div className="flex justify-center">
               <button
                 type="submit"
-                className={`${styles.buttonAgregarCliente} ${
+                className={`px-6 py-2.5 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary/90 transition-colors ${
                   !isFormValid() ? "opacity-50 cursor-not-allowed" : ""
                 }`}
                 disabled={!isFormValid()}
               >
-                Guardar producto
+                {onEdit ? "Guardar cambios" : "Guardar producto"}
               </button>
             </div>
           </form>

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import styles from "./CajasPays.module.scss";
 import ModalCustomers from "../../sales/customers/modalcustomers/ModalCustomers";
 import {
   getSaleById,
@@ -7,8 +6,7 @@ import {
   postPaymentSale,
   putCustomerSale,
 } from "../../../api/Post/SaleApi/SaleApi";
-import { useQuery } from "@tanstack/react-query";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { getPayments } from "../../../api/Post/PaymentApi/PaymentApi";
 import { sendTicket } from "../../../api/Post/TicketApi/TicketApi";
@@ -46,21 +44,19 @@ interface CajasProps {
 
 export default function CajasPays({ ID_Sale }: CajasProps) {
   const [products, setProducts] = useState<SaleProduct[]>([]);
-  const [customerData, setCustomerData] = useState<CustomerFormData | null>(
-    null,
-  );
+  const [customerData, setCustomerData] = useState<CustomerFormData | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<PaymentSale[]>([]);
   const [idSale, setIdSale] = useState<number | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("");
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
-  const [selectedProductsDelete, setSelectedProductsDelete] = useState<
-    number[]
-  >([]);
+  const [selectedProductsDelete, setSelectedProductsDelete] = useState<number[]>([]);
+  const [modalOpen, setModalOpen] = useState(false);
+  const amountNumber = Number(amount || 0);
+
   const allSelected =
     products.length > 0 &&
     products.every((p) => selectedProductsDelete.includes(p.id));
-  const [modalOpen, setModalOpen] = useState(false);
 
   const { data: paymentsData } = useQuery({
     queryKey: ["payments"],
@@ -80,40 +76,38 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
   }, [ID_Sale]);
 
   useEffect(() => {
-    if (data) {
-      const mappedProducts: SaleProduct[] = data.SaleProduct.map(
-        (item: any) => ({
-          id: item.ID_SaleProduct,
-          productId: item.ID_Product,
-          name: item.Product.Description + " - " + item.Stock.Description,
-          quantity: item.Quantity,
-          price: item.Saleprice,
-        }),
-      );
-      setProducts(mappedProducts);
+    if (!data) return;
 
-      const datacustomer = {
-        ID_User: data.Cliente?.ID_User || "",
-        Name: data.Cliente?.Name || "",
-        Phone: data.Cliente?.Phone?.Description || "",
-        Email: data.Cliente?.Email?.Description || "",
-        razonSocial: data.Facturacion?.razonSocial || "",
-        codigoPostal: data.Facturacion?.codigoPostal || "",
-        rfc: data.Facturacion?.rfc || "",
-        regimenFiscal: data.Facturacion?.regimenFiscal || "",
-      };
-      setCustomerData(datacustomer);
+    const mappedProducts: SaleProduct[] = data.SaleProduct.map((item: any) => ({
+      id: item.ID_SaleProduct,
+      productId: item.ID_Product,
+      name: `${item.Product.Description} - ${item.Stock.Description}`,
+      quantity: item.Quantity,
+      price: item.Saleprice,
+    }));
+    setProducts(mappedProducts);
 
-      const datapay = data.PaymentSale.map((pago: any) => ({
-        ID_SalePayment: pago.ID_PaymentSale,
-        ID_Payment: pago.Payment.ID_Payment,
-        Description: pago.Payment.Description,
-        Monto: pago.Monto,
-        ReferenceNumber: pago.ReferenceNumber,
-      }));
+    const datacustomer = {
+      ID_User: data.Cliente?.ID_User || "",
+      Name: data.Cliente?.Name || "",
+      Phone: data.Cliente?.Phone?.Description || "",
+      Email: data.Cliente?.Email?.Description || "",
+      razonSocial: data.Facturacion?.razonSocial || "",
+      codigoPostal: data.Facturacion?.codigoPostal || "",
+      rfc: data.Facturacion?.rfc || "",
+      regimenFiscal: data.Facturacion?.regimenFiscal || "",
+    };
+    setCustomerData(datacustomer);
 
-      setSelectedPayment(datapay);
-    }
+    const datapay = data.PaymentSale.map((pago: any) => ({
+      ID_SalePayment: pago.ID_PaymentSale,
+      ID_Payment: pago.Payment.ID_Payment,
+      Description: pago.Payment.Description,
+      Monto: pago.Monto,
+      ReferenceNumber: pago.ReferenceNumber,
+    }));
+
+    setSelectedPayment(datapay);
   }, [data]);
 
   const queryClient = useQueryClient();
@@ -126,10 +120,11 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
       });
     },
     onSuccess: () => {
-      toast.success("Pago registrado con éxito", {
+      toast.success("Pago registrado con exito", {
         position: "top-right",
         progressClassName: "custom-progress",
       });
+      queryClient.invalidateQueries({ queryKey: ["sales"] });
       queryClient.invalidateQueries({ queryKey: ["sale"] });
     },
   });
@@ -142,7 +137,7 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
       });
     },
     onSuccess: () => {
-      toast.success("Cliente registrado con éxito", {
+      toast.success("Cliente registrado con exito", {
         position: "top-right",
         progressClassName: "custom-progress",
       });
@@ -158,7 +153,7 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
       });
     },
     onSuccess: () => {
-      toast.success("Cliente actualizado con éxito", {
+      toast.success("Cliente actualizado con exito", {
         position: "top-right",
         progressClassName: "custom-progress",
       });
@@ -175,7 +170,7 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
     },
     onSuccess: () => {
       setIdSale(null);
-      toast.success("Ticket enviado con éxito", {
+      toast.success("Ticket enviado con exito", {
         position: "top-right",
         progressClassName: "custom-progress",
       });
@@ -187,13 +182,13 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
     setModalOpen(true);
   };
 
-  const handleSaveCustomer = (data: CustomerFormData) => {
+  const handleSaveCustomer = (formData: CustomerFormData) => {
     const extendedData = {
-      ...data,
+      ...formData,
       ID_Sale,
     };
 
-    if (data.ID_User != null) {
+    if (formData.ID_User != null) {
       customerUpdateMutate(extendedData);
     } else {
       customerCreateMutate(extendedData);
@@ -201,9 +196,9 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
   };
 
   const handleAddPayment = () => {
-    if (!paymentMethod || !amount) return;
+    if (!paymentMethod || amountNumber <= 0) return;
 
-    const selectedPaymentData = paymentsData.data.find(
+    const selectedPaymentData = paymentsData?.data?.find(
       (p: PaymentSale) => p.ID_Payment === Number(paymentMethod),
     );
 
@@ -217,11 +212,23 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
       },
     ]);
 
-    // Limpiar campos
     setPaymentMethod("");
     setAmount("");
     setReference("");
   };
+
+  useEffect(() => {
+    if (!modalOpen) return;
+
+    const handleEscClose = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setModalOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleEscClose);
+    return () => window.removeEventListener("keydown", handleEscClose);
+  }, [modalOpen]);
 
   const handleDeletePayment = (index: number) => {
     setSelectedPayment((prev) => prev.filter((_, i) => i !== index));
@@ -232,40 +239,38 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
       window.open(`${import.meta.env.VITE_API_URL}/ticket/${idSale}`, "_blank");
       setIdSale(null);
     } catch (error) {
-      console.error("Error al imprimir el ticket:", error);
+      console.error("Error printing ticket:", error);
     }
   };
 
   const handleSendTicket = () => {
-    console.log("Imprimir ticket", idSale);
     if (idSale !== null) {
       sendTiket(idSale);
     }
   };
 
-  const handleSavePay = async () => {
+  const handleSavePay = () => {
     const filteredPayments = selectedPayment.filter(
       (p) => p.ID_SalePayment === undefined,
     );
 
-    const data = {
+    const payload = {
       ID_Sale,
       Payment: filteredPayments,
     };
 
-    mutate(data);
+    mutate(payload);
   };
 
   return (
-    <div className="p-6 bg-white rounded-xl shadow-md max-w-3xl mx-auto">
-      <div className="border rounded p-4 mb-4 overflow-x-auto">
-        <h3 className="font-semibold mb-2">Productos en venta</h3>
+    <div className="space-y-6">
+      <section className="bg-white border border-primary/10 rounded-xl p-6 shadow-sm">
+        <h3 className="text-lg font-black text-primary mb-3">Productos en venta</h3>
 
-        {/* Vista tabla en pantallas medianas y grandes */}
         <table className="hidden sm:table w-full text-sm">
           <thead>
-            <tr className="border-b">
-              <th className="text-left">
+            <tr className="border-b border-primary/10 text-primary/60 uppercase text-xs">
+              <th className="text-left py-2">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -278,15 +283,15 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
                   }}
                 />
               </th>
-              <th className="text-left">Producto</th>
-              <th>Cantidad</th>
-              <th>Precio</th>
-              <th>Subtotal</th>
+              <th className="text-left py-2">Producto</th>
+              <th className="text-center py-2">Cantidad</th>
+              <th className="text-center py-2">Precio</th>
+              <th className="text-center py-2">Subtotal</th>
             </tr>
           </thead>
           <tbody>
             {products.map((p) => (
-              <tr key={p.id} className="border-b">
+              <tr key={p.id} className="border-b border-primary/10 hover:bg-primary/[0.02]">
                 <td>
                   <input
                     type="checkbox"
@@ -294,30 +299,25 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
                     onChange={(e) => {
                       const checked = e.target.checked;
                       setSelectedProductsDelete((prev) =>
-                        checked
-                          ? [...prev, p.id]
-                          : prev.filter((id) => id !== p.id),
+                        checked ? [...prev, p.id] : prev.filter((id) => id !== p.id),
                       );
                     }}
                   />
                 </td>
-                <td className="py-1">{p.name}</td>
-                <td className="text-center">{p.quantity}</td>
-                <td className="text-center">${p.price}</td>
-                <td className="text-center">
-                  ${(p.price * p.quantity).toFixed(2)}
-                </td>
+                <td className="py-2 text-primary/80">{p.name}</td>
+                <td className="text-center text-primary/80">{p.quantity}</td>
+                <td className="text-center text-primary/80">${p.price}</td>
+                <td className="text-center text-primary font-semibold">${(p.price * p.quantity).toFixed(2)}</td>
               </tr>
             ))}
           </tbody>
         </table>
 
-        {/* Vista tipo cards en móviles */}
         <div className="sm:hidden space-y-3">
           {products.map((p) => (
             <div
               key={p.id}
-              className="border rounded-lg p-3 shadow-sm flex flex-col gap-2"
+              className="border border-primary/10 rounded-lg p-3 shadow-sm flex flex-col gap-2"
             >
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-2">
@@ -327,181 +327,157 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
                     onChange={(e) => {
                       const checked = e.target.checked;
                       setSelectedProductsDelete((prev) =>
-                        checked
-                          ? [...prev, p.id]
-                          : prev.filter((id) => id !== p.id),
+                        checked ? [...prev, p.id] : prev.filter((id) => id !== p.id),
                       );
                     }}
                   />
-                  <span className="font-medium">{p.name}</span>
+                  <span className="font-medium text-primary">{p.name}</span>
                 </div>
-                <span className="text-gray-700 font-semibold">${p.price}</span>
+                <span className="text-primary/80 font-semibold">${p.price}</span>
               </div>
 
               <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-500">Cantidad:</span>
-                <span className="text-gray-800">{p.quantity}</span>
+                <span className="text-sm text-primary/60">Cantidad:</span>
+                <span className="text-primary">{p.quantity}</span>
               </div>
 
-              <div className="flex justify-between items-center border-t pt-2">
-                <span className="font-medium">Subtotal:</span>
-                <span className="text-green-600 font-semibold">
-                  ${(p.price * p.quantity).toFixed(2)}
-                </span>
+              <div className="flex justify-between items-center border-t border-primary/10 pt-2">
+                <span className="font-medium text-primary/70">Subtotal:</span>
+                <span className="text-emerald-600 font-semibold">${(p.price * p.quantity).toFixed(2)}</span>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      <div className="flex flex-col md:flex-wrap md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-        <div className="text-sm w-full md:flex-1 md:min-w-[200px]">
-          <p>Subtotal: ${data?.Subtotal}</p>
-          <p>IVA: ${data?.Iva}</p>
-          <p className="font-semibold">Total: ${data?.Total}</p>
-          <p className="font-semibold">Balance Total: ${data?.Balance_Total}</p>
-        </div>
-        <button
-          onClick={handleCreateCustomer}
-          className={styles.buttonAgregarCliente}
-        >
-          + Agregar cliente
-        </button>
-      </div>
-
-      <div className="flex flex-col md:flex-wrap md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-        <div className="text-sm w-full md:flex-1 md:min-w-[200px]">
-          <select
-            id="metodoPago"
-            name="metodoPago"
-            className="border rounded px-3 py-2 w-full"
-            value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value)}
+      <section className="bg-white border border-primary/10 rounded-xl p-6 shadow-sm">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="grid grid-cols-2 gap-3 text-sm w-full md:flex-1 md:min-w-[220px]">
+            <p className="text-primary/70">Subtotal: <span className="font-semibold text-primary">${data?.Subtotal}</span></p>
+            <p className="text-primary/70">IVA: <span className="font-semibold text-primary">${data?.Iva}</span></p>
+            <p className="text-primary/70">Total: <span className="font-semibold text-primary">${data?.Total}</span></p>
+            <p className="text-primary/70">Balance: <span className="font-semibold text-primary">${data?.Balance_Total}</span></p>
+          </div>
+          <button
+            onClick={handleCreateCustomer}
+            className="px-4 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
           >
-            <option value="">Selecciona un método de pago</option>
-            {paymentsData?.data?.map((payment: any) => (
-              <option key={payment.ID_Payment} value={payment.ID_Payment}>
-                {payment.Description}
-              </option>
-            ))}
-          </select>
+            + Agregar cliente
+          </button>
         </div>
-      </div>
+      </section>
 
-      {paymentMethod && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label
-              htmlFor="paymentAmount"
-              className="block text-sm font-medium text-gray-700"
+      <section className="bg-white border border-primary/10 rounded-xl p-6 shadow-sm">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-black text-primary">Registro de pagos</h3>
+          <span className="text-xs font-bold uppercase tracking-wider text-primary/60 bg-primary/5 px-2 py-1 rounded">
+            {selectedPayment.length} pagos
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-3">
+            <select
+              id="metodoPago"
+              name="metodoPago"
+              className="border border-primary/15 rounded-lg px-3 py-2.5 w-full focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
             >
-              Monto del pago
-            </label>
-            <input
-              type="number"
-              id="paymentAmount"
-              name="paymentAmount"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="Ej. 500.00"
-              className="w-full border rounded px-3 py-2"
-              required
-            />
-          </div>
+              <option value="">Selecciona un metodo de pago</option>
+              {paymentsData?.data?.map((payment: any) => (
+                <option key={payment.ID_Payment} value={payment.ID_Payment}>
+                  {payment.Description}
+                </option>
+              ))}
+            </select>
 
-          <div>
-            <label
-              htmlFor="reference"
-              className="block text-sm font-medium text-gray-700"
-            >
-              Número de referencia/Notas
-            </label>
-            <input
-              type="text"
-              id="reference"
-              name="reference"
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              placeholder="Ej. #REF1234"
-              className="w-full border rounded px-3 py-2"
-            />
-          </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="paymentAmount" className="block text-sm font-medium text-primary/70 mb-1">
+                  Monto
+                </label>
+                <input
+                  type="number"
+                  id="paymentAmount"
+                  name="paymentAmount"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="Ej. 500.00"
+                  className="w-full border border-primary/15 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
+                  required
+                />
+              </div>
 
-          <div className="col-span-full">
+              <div>
+                <label htmlFor="reference" className="block text-sm font-medium text-primary/70 mb-1">
+                  Referencia
+                </label>
+                <input
+                  type="text"
+                  id="reference"
+                  name="reference"
+                  value={reference}
+                  onChange={(e) => setReference(e.target.value)}
+                  placeholder="Ej. #REF1234"
+                  className="w-full border border-primary/15 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
+                />
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={handleAddPayment}
-              className="mt-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+              disabled={!paymentMethod || amountNumber <= 0}
+              className="bg-primary text-white px-4 py-2.5 rounded-lg hover:bg-primary/90 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Agregar pago
             </button>
           </div>
-        </div>
-      )}
 
-      {selectedPayment.length > 0 && (
-        <div className="mt-6">
-          <h3 className="font-semibold mb-2">Pagos agregados:</h3>
-
-          <div className="hidden md:grid grid-cols-4 gap-4 font-semibold text-gray-700 border-b pb-1 mb-2">
-            <span>Método</span>
-            <span>Monto</span>
-            <span>Referencia</span>
-            <span>Acción</span>
-          </div>
-
-          <div className="space-y-2">
-            {selectedPayment.map((p, i) => (
-              <div
-                key={i}
-                className="grid md:grid-cols-4 gap-4 bg-gray-50 p-2 rounded border text-sm items-center"
-              >
-                <div className="flex md:block justify-between">
-                  <span className="font-medium md:hidden">Método: </span>
-                  <span>{p.Description}</span>
-                </div>
-
-                <div className="flex md:block justify-between">
-                  <span className="font-medium md:hidden">Monto: </span>
-                  <span>${p.Monto}</span>
-                </div>
-
-                <div className="flex md:block justify-between">
-                  <span className="font-medium md:hidden">Referencia: </span>
-                  <span>{p.ReferenceNumber || "—"}</span>
-                </div>
-
-                <div className="flex md:block justify-between">
-                  <span className="font-medium md:hidden">Acción: </span>
-                  <button
-                    disabled={p.ID_SalePayment !== undefined}
-                    onClick={() => handleDeletePayment(i)}
-                    className={`${
-                      p.ID_SalePayment !== undefined
-                        ? "text-gray-400 cursor-not-allowed"
-                        : "text-red-600 hover:underline"
-                    }`}
+          <div className="border border-primary/10 rounded-lg p-3 bg-primary/[0.02] min-h-[180px]">
+            {selectedPayment.length === 0 ? (
+              <p className="text-sm text-primary/50">Todavia no agregas pagos a esta venta.</p>
+            ) : (
+              <div className="space-y-2">
+                {selectedPayment.map((p, i) => (
+                  <div
+                    key={i}
+                    className="grid grid-cols-1 md:grid-cols-4 gap-2 bg-white p-3 rounded-lg border border-primary/10 text-sm items-center"
                   >
-                    Eliminar
-                  </button>
-                </div>
+                    <span className="text-primary/80">{p.Description}</span>
+                    <span className="font-semibold text-primary">${p.Monto}</span>
+                    <span className="text-primary/70">{p.ReferenceNumber || "-"}</span>
+                    <button
+                      disabled={p.ID_SalePayment !== undefined}
+                      onClick={() => handleDeletePayment(i)}
+                      className={`text-left md:text-right ${
+                        p.ID_SalePayment !== undefined
+                          ? "text-gray-400 cursor-not-allowed"
+                          : "text-red-600 hover:underline"
+                      }`}
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
         </div>
-      )}
+      </section>
 
-      <div className="flex flex-col sm:flex-row flex-wrap mt-10 gap-2 sm:justify-end w-full">
+      <div className="flex flex-col sm:flex-row flex-wrap gap-2 sm:justify-end w-full">
         <button
           onClick={handleImpresTicket}
-          className={`bg-green-600 text-white font-semibold py-2 px-4 rounded hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed`}
+          className="bg-emerald-600 text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={!idSale}
         >
           Imprimir ticket
         </button>
         <button
           onClick={handleSendTicket}
-          className={`bg-yellow-500 text-white font-semibold py-2 px-4 rounded hover:bg-yellow-600 transition disabled:opacity-50 disabled:cursor-not-allowed`}
+          className="bg-amber-500 text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-amber-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={!idSale}
         >
           Enviar por correo
@@ -509,19 +485,24 @@ export default function CajasPays({ ID_Sale }: CajasProps) {
         <button
           onClick={handleSavePay}
           disabled={selectedPayment.length === 0}
-          className="w-full sm:w-auto bg-blue-600 text-white font-semibold py-2 px-4 rounded hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full sm:w-auto bg-primary text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Completar
         </button>
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <ModalCustomers
-            onClose={() => setModalOpen(false)}
-            onSave={handleSaveCustomer}
-            onEdit={customerData?.ID_User}
-          />
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 p-4 md:p-8"
+          onClick={() => setModalOpen(false)}
+        >
+          <div onClick={(e) => e.stopPropagation()}>
+            <ModalCustomers
+              onClose={() => setModalOpen(false)}
+              onSave={handleSaveCustomer}
+              onEdit={customerData?.ID_User}
+            />
+          </div>
         </div>
       )}
     </div>

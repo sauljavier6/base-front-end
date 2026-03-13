@@ -1,18 +1,16 @@
 interface User {  
-    name: string;
     email: string;
     password: string;
-    imagen: File | null;
+    remember_me: boolean;
 }
 
-type LoginCredentials = Pick<User, 'email' | 'password'>;
-
-export const loginUser = async (data:LoginCredentials) => {
+export const loginUser = async (data: User) => {
   const res = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
+  console.log('Login response:', res);
   if (!res.ok) throw new Error('Error al iniciar sesión');
   return await res.json();
 };

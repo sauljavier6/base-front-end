@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import styles from "./ModalCustomers.module.scss";
 import { getCustomerByID_User, getCustomerSale } from "../../../../api/Post/clientesApi/ClientesApi";
 
 interface CustomerFormData {
@@ -19,118 +18,144 @@ interface ModalCustomersProps {
   onEdit?: number;
 }
 
+const emptyUser: CustomerFormData = {
+  ID_User: undefined,
+  Name: "",
+  Phone: "",
+  Email: "",
+  RazonSocial: "",
+  CodigoPostal: "",
+  Rfc: "",
+  RegimenFiscal: "",
+};
+
+const inputClass =
+  "w-full px-3 py-2.5 bg-white border border-primary/15 rounded-lg outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/30";
+const labelClass = "block text-sm font-medium text-primary/70 mb-1";
+
 const ModalCustomers = ({ onClose, onSave, onEdit }: ModalCustomersProps) => {
   const [activeTab, setActiveTab] = useState<"personal" | "facturacion">("personal");
-  const [user, setUser] = useState<CustomerFormData>({
-    ID_User: undefined,
-    Name: "",
-    Phone: "",
-    Email: "",
-    RazonSocial: "",
-    CodigoPostal: "",
-    Rfc: "",
-    RegimenFiscal: ""
-  });
+  const [user, setUser] = useState<CustomerFormData>(emptyUser);
 
   useEffect(() => {
-    const fetchCustomer = async (id: number) => {
+    const fetchCustomerById = async (id: number) => {
       try {
         const customerData = await getCustomerByID_User(id);
-        console.log("customerData", customerData);
-          setUser((prev) => ({
-            ...prev,
-            ID_User: customerData.data.ID_User,
-            Name: customerData.data.Name || "",
-            Phone: customerData.data.Phone?.Description || "",
-            Email: customerData.data.Email?.Description || "",
-            RazonSocial: customerData.data.Facturacion?.RazonSocial || "",
-            CodigoPostal: customerData.data.Facturacion?.CodigoPostal || "",
-            Rfc: customerData.data.Facturacion?.Rfc || "",
-            RegimenFiscal: customerData.data.Facturacion?.RegimenFiscal || "",
-          }));
+        const data = customerData?.data;
+
+        setUser({
+          ID_User: data?.ID_User,
+          Name: data?.Name || "",
+          Phone: data?.Phone?.Description || "",
+          Email: data?.Email?.Description || "",
+          RazonSocial: data?.Facturacion?.RazonSocial || "",
+          CodigoPostal: data?.Facturacion?.CodigoPostal || "",
+          Rfc: data?.Facturacion?.Rfc || "",
+          RegimenFiscal: data?.Facturacion?.RegimenFiscal || "",
+        });
       } catch (error) {
         console.error("Error fetching customer:", error);
       }
     };
 
     if (onEdit !== undefined) {
-      fetchCustomer(onEdit);
+      fetchCustomerById(onEdit);
+    } else {
+      setUser(emptyUser);
     }
   }, [onEdit]);
 
-
   useEffect(() => {
-    const fetchCustomer = async () => {
-      try {
-        const email = user?.Email?.trim();
+    if (onEdit !== undefined) return;
 
-        if (!email) {
-          resetUser(email);
-          return;
-        }
-
-        const customerData = await getCustomerSale(email);
-        const data = customerData?.data;
-
-        if (data) {
-          setUser(prev => ({
-            ...prev,
-            ID_User: data.ID_User,
-            Name: data.Name || "",
-            Phone: data.Phone?.Description || "",
-            Email: data.Email?.Description || email,
-            RazonSocial: data.Facturacion?.RazonSocial || "",
-            CodigoPostal: data.Facturacion?.CodigoPostal || "",
-            Rfc: data.Facturacion?.Rfc || "",
-            RegimenFiscal: data.Facturacion?.RegimenFiscal || "",
-          }));
-        } else {
-          resetUser(email);
-        }
-
-      } catch (error) {
-        console.error("Error fetching customer data:", error);
-        resetUser(user?.Email?.trim());
-      }
-    };
-
-    const resetUser = (email = "") => {
-      setUser(prev => ({
+    const email = user.Email.trim();
+    if (!email) {
+      setUser((prev) => ({
         ...prev,
         ID_User: undefined,
         Name: "",
         Phone: "",
-        Email: email,
         RazonSocial: "",
         CodigoPostal: "",
         Rfc: "",
-        RegimenFiscal: ""
+        RegimenFiscal: "",
       }));
+      return;
+    }
+
+    const fetchCustomerByEmail = async () => {
+      try {
+        const customerData = await getCustomerSale(email);
+        const data = customerData?.data;
+
+        if (!data) {
+          setUser((prev) => ({
+            ...prev,
+            ID_User: undefined,
+            Name: "",
+            Phone: "",
+            RazonSocial: "",
+            CodigoPostal: "",
+            Rfc: "",
+            RegimenFiscal: "",
+          }));
+          return;
+        }
+
+        setUser((prev) => ({
+          ...prev,
+          ID_User: data.ID_User,
+          Name: data.Name || "",
+          Phone: data.Phone?.Description || "",
+          Email: data.Email?.Description || email,
+          RazonSocial: data.Facturacion?.RazonSocial || "",
+          CodigoPostal: data.Facturacion?.CodigoPostal || "",
+          Rfc: data.Facturacion?.Rfc || "",
+          RegimenFiscal: data.Facturacion?.RegimenFiscal || "",
+        }));
+      } catch (error) {
+        console.error("Error fetching customer data:", error);
+      }
     };
 
-    fetchCustomer();
-  }, [user?.Email]);
+    const timeout = window.setTimeout(fetchCustomerByEmail, 300);
+    return () => window.clearTimeout(timeout);
+  }, [user.Email, onEdit]);
 
-  const isPersonalDataComplete = user.Name.trim() !== "" && user.Phone.trim() !== "" && user.Email.trim() !== "";
+  const isPersonalDataComplete =
+    user.Name.trim() !== "" && user.Phone.trim() !== "" && user.Email.trim() !== "";
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-2">
-      <div className="bg-white rounded-xl shadow-xl p-4 sm:p-6 w-full max-w-[95%] sm:max-w-md lg:max-w-lg">
-        {/* Header */}
-        <div className="flex justify-between items-center border-b pb-3 mb-4">
-          <h2 className="text-lg sm:text-xl font-bold text-gray-800">Crear Cliente</h2>
-          <button onClick={onClose} className="p-2 rounded hover:bg-gray-100">
-            <img src="/icons/close.png" alt="Cerrar" className="w-5 h-5" />
-          </button>
-        </div>
+    <div className="w-full max-w-3xl mx-auto bg-background-light border border-primary/10 rounded-2xl shadow-2xl overflow-hidden">
+      <div className="flex items-center justify-between px-6 py-4 bg-white border-b border-primary/10">
+        <h3 className="text-xl font-black text-primary">
+          {onEdit !== undefined ? "Editar cliente" : "Nuevo cliente"}
+        </h3>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-2 rounded-lg hover:bg-primary/5 text-primary/70 hover:text-primary transition-colors"
+        >
+          <span className="material-symbols-outlined">close</span>
+        </button>
+      </div>
 
-        {/* Tabs */}
-        <div className="flex justify-center gap-0 mb-6 bg-gray-200 rounded-[50px] overflow-hidden">
+      <form
+        className="p-6 space-y-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave(user);
+          onClose();
+        }}
+      >
+        <div className="inline-flex rounded-full bg-primary/5 p-1 gap-1">
           <button
             type="button"
             onClick={() => setActiveTab("personal")}
-            className={`flex-1 px-3 py-2 text-sm md:text-base ${
-              activeTab === "personal" ? styles.tabActive : styles.tabinActive
+            className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
+              activeTab === "personal"
+                ? "bg-primary text-white shadow-sm"
+                : "text-primary/70 hover:text-primary hover:bg-white"
             }`}
           >
             Datos personales
@@ -138,182 +163,163 @@ const ModalCustomers = ({ onClose, onSave, onEdit }: ModalCustomersProps) => {
           <button
             type="button"
             onClick={() => setActiveTab("facturacion")}
-            className={`flex-1 px-3 py-2 text-sm md:text-base ${
-              activeTab === "facturacion" ? styles.tabActive : styles.tabinActive
+            className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
+              activeTab === "facturacion"
+                ? "bg-primary text-white shadow-sm"
+                : "text-primary/70 hover:text-primary hover:bg-white"
             }`}
           >
-            Datos de facturación
+            Datos de facturacion
           </button>
         </div>
 
-        {/* Formulario */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSave(user);
-            onClose();
-          }}
-        >
-          {activeTab === "personal" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Correo */}
-              <div className="md:col-span-2">
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Correo
-                </label>
-                <input
-                  id="Email"
-                  type="email"
-                  value={user.Email}
-                  onChange={(event) =>
-                    setUser((prev) => ({ ...prev, Email: event.target.value }))
-                  }
-                  placeholder="Correo"
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
-                />
-              </div>
-
-              {/* Nombre */}
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Nombre del cliente
-                </label>
-                <input
-                  id="Name"
-                  type="text"
-                  value={user.Name}
-                  onChange={(event) =>
-                    setUser((prev) => ({ ...prev, Name: event.target.value }))
-                  }
-                  placeholder="Nombre del cliente"
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
-                />
-              </div>
-
-              {/* Teléfono */}
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Teléfono
-                </label>
-                <input
-                  id="Phone"
-                  type="tel"
-                  value={user.Phone}
-                  onChange={(event) => {
-                    const soloNumeros = event.target.value.replace(/\D/g, "");
-                    if (soloNumeros.length <= 10) {
-                      setUser((prev) => ({ ...prev, Phone: soloNumeros }));
-                    }
-                  }}
-                  placeholder="Teléfono"
-                  required
-                  minLength={10}
-                  maxLength={10}
-                  inputMode="numeric"
-                  pattern="[0-9]{10}"
-                  title="Debe contener exactamente 10 dígitos numéricos"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
-                />
-              </div>
+        {activeTab === "personal" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <label htmlFor="Email" className={labelClass}>
+                Correo
+              </label>
+              <input
+                id="Email"
+                type="email"
+                value={user.Email}
+                onChange={(event) => setUser((prev) => ({ ...prev, Email: event.target.value }))}
+                placeholder="Correo"
+                required
+                className={inputClass}
+              />
             </div>
-          )}
 
-          {activeTab === "facturacion" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Razon social */}
-              <div className="md:col-span-2">
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Razón social
-                </label>
-                <input
-                  id="razonsocialCliente"
-                  type="text"
-                  value={user.RazonSocial}
-                  onChange={(event) =>
-                    setUser((prev) => ({ ...prev, RazonSocial: event.target.value }))
-                  }
-                  placeholder="Razón social"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
-                />
-              </div>
-
-              {/* CP */}
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Código postal
-                </label>
-                <input
-                  id="codigopostalCliente"
-                  type="text"
-                  value={user.CodigoPostal}
-                  onChange={(event) =>
-                    setUser((prev) => ({ ...prev, CodigoPostal: event.target.value }))
-                  }
-                  placeholder="Código postal"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
-                />
-              </div>
-
-              {/* RFC */}
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  RFC
-                </label>
-                <input
-                  id="rfcCliente"
-                  type="text"
-                  value={user.Rfc}
-                  onChange={(event) =>
-                    setUser((prev) => ({ ...prev, Rfc: event.target.value }))
-                  }
-                  placeholder="RFC"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400"
-                />
-              </div>
-
-              {/* Régimen fiscal */}
-              <div className="md:col-span-2">
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Régimen Fiscal
-                </label>
-                <select
-                  value={user?.RegimenFiscal || ""}
-                  onChange={(e) =>
-                    setUser((prev) => ({ ...prev, RegimenFiscal: e.target.value }))
-                  }
-                  className="w-full px-4 py-2 border border-gray-500 rounded-md
-                            focus:ring-2 focus:ring-blue-400"
-                  required
-                >
-                  <option value="">Selecciona régimen fiscal</option>
-                  <option value="601">601 - General de Ley Personas Morales</option>
-                  <option value="605">605 - Sueldos y Salarios</option>
-                  <option value="606">606 - Arrendamiento</option>
-                  <option value="608">608 - Demás ingresos</option>
-                  <option value="612">612 - Personas Físicas con Actividades Empresariales</option>
-                  <option value="616">616 - Sin obligaciones fiscales</option>
-                  <option value="621">621 - Incorporación Fiscal</option>
-                </select>
-              </div>
+            <div>
+              <label htmlFor="Name" className={labelClass}>
+                Nombre del cliente
+              </label>
+              <input
+                id="Name"
+                type="text"
+                value={user.Name}
+                onChange={(event) => setUser((prev) => ({ ...prev, Name: event.target.value }))}
+                placeholder="Nombre del cliente"
+                required
+                className={inputClass}
+              />
             </div>
-          )}
 
-          {/* Botón */}
-          <div className="flex justify-center mt-6">
-            <button
-              type="submit"
-              className={`${styles.submitButton} ${
-                !isPersonalDataComplete ? "opacity-50 cursor-not-allowed" : ""
-              }`}
-              disabled={!isPersonalDataComplete}
-            >
-              Guardar cliente
-            </button>
+            <div>
+              <label htmlFor="Phone" className={labelClass}>
+                Telefono
+              </label>
+              <input
+                id="Phone"
+                type="tel"
+                value={user.Phone}
+                onChange={(event) => {
+                  const onlyNumbers = event.target.value.replace(/\D/g, "");
+                  if (onlyNumbers.length <= 10) {
+                    setUser((prev) => ({ ...prev, Phone: onlyNumbers }));
+                  }
+                }}
+                placeholder="Telefono"
+                required
+                minLength={10}
+                maxLength={10}
+                inputMode="numeric"
+                pattern="[0-9]{10}"
+                title="Debe contener exactamente 10 digitos numericos"
+                className={inputClass}
+              />
+            </div>
           </div>
-        </form>
-      </div>
+        )}
+
+        {activeTab === "facturacion" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <label htmlFor="razonsocialCliente" className={labelClass}>
+                Razon social
+              </label>
+              <input
+                id="razonsocialCliente"
+                type="text"
+                value={user.RazonSocial}
+                onChange={(event) => setUser((prev) => ({ ...prev, RazonSocial: event.target.value }))}
+                placeholder="Razon social"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="codigopostalCliente" className={labelClass}>
+                Codigo postal
+              </label>
+              <input
+                id="codigopostalCliente"
+                type="text"
+                value={user.CodigoPostal}
+                onChange={(event) => setUser((prev) => ({ ...prev, CodigoPostal: event.target.value }))}
+                placeholder="Codigo postal"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="rfcCliente" className={labelClass}>
+                RFC
+              </label>
+              <input
+                id="rfcCliente"
+                type="text"
+                value={user.Rfc}
+                onChange={(event) => setUser((prev) => ({ ...prev, Rfc: event.target.value }))}
+                placeholder="RFC"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label htmlFor="regimenFiscalCliente" className={labelClass}>
+                Regimen fiscal
+              </label>
+              <select
+                id="regimenFiscalCliente"
+                value={user.RegimenFiscal || ""}
+                onChange={(e) => setUser((prev) => ({ ...prev, RegimenFiscal: e.target.value }))}
+                className={inputClass}
+              >
+                <option value="">Selecciona regimen fiscal</option>
+                <option value="601">601 - General de Ley Personas Morales</option>
+                <option value="605">605 - Sueldos y Salarios</option>
+                <option value="606">606 - Arrendamiento</option>
+                <option value="608">608 - Demas ingresos</option>
+                <option value="612">612 - Personas Fisicas con Actividades Empresariales</option>
+                <option value="616">616 - Sin obligaciones fiscales</option>
+                <option value="621">621 - Incorporacion Fiscal</option>
+              </select>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row sm:justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2.5 rounded-lg border border-primary/20 text-primary/80 hover:bg-primary/5 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            disabled={!isPersonalDataComplete}
+            className={`px-4 py-2.5 rounded-lg font-semibold text-white transition-colors ${
+              !isPersonalDataComplete
+                ? "bg-slate-300 cursor-not-allowed"
+                : "bg-primary hover:bg-primary/90"
+            }`}
+          >
+            Guardar cliente
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

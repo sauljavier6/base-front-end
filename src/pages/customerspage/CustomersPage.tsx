@@ -1,6 +1,4 @@
-
-import { useState } from "react";
-import styles from "./CustomersPage.module.scss";
+import { useCallback, useEffect, useState } from "react";
 import CustomersList from "../../components/sales/customers/customerslist/CustomersList";
 import ModalCustomers from "../../components/sales/customers/modalcustomers/ModalCustomers";
 import { postCustomerSale, putCustomerSale } from "../../api/Post/SaleApi/SaleApi";
@@ -21,18 +19,18 @@ interface CustomerFormData {
 }
 
 const CustomersPage = () => {
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState<number[]>([]);
   const [resetChecks, setResetChecks] = useState(false);
   const { isAdmin, isTrabajador } = useAuth();
 
-const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
   };
 
   const handleCreateCustomer = () => {
-    setIsEdit([])
+    setIsEdit([]);
     setModalOpen(true);
   };
 
@@ -41,52 +39,46 @@ const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
   };
 
   const queryClient = useQueryClient();
-  
+
   const { mutate: customerCreateMutate } = useMutation({
     mutationFn: postCustomerSale,
-      onError: (error) => {
-          toast.error(`${error.message}`, {
-          position: "top-right",
-          });
-      },
-      onSuccess: () => {
-          toast.success("Cliente registrado con éxito", {
-          position: "top-right",
-          progressClassName: "custom-progress",
-          });
-        queryClient.invalidateQueries({ queryKey: ['clientes'] });
+    onError: (error) => {
+      toast.error(`${error.message}`, { position: "top-right" });
+    },
+    onSuccess: () => {
+      toast.success("Cliente registrado con exito", {
+        position: "top-right",
+        progressClassName: "custom-progress",
+      });
+      queryClient.invalidateQueries({ queryKey: ["clientes"] });
     },
   });
 
   const { mutate: customerUpdateMutate } = useMutation({
     mutationFn: putCustomerSale,
-      onError: (error) => {
-          toast.error(`${error.message}`, {
-          position: "top-right",
-          });
-      },
-      onSuccess: () => {
-          toast.success("Cliente actualizado con éxito", {
-          position: "top-right",
-          progressClassName: "custom-progress",
-          });
-        queryClient.invalidateQueries({ queryKey: ['clientes'] });
+    onError: (error) => {
+      toast.error(`${error.message}`, { position: "top-right" });
+    },
+    onSuccess: () => {
+      toast.success("Cliente actualizado con exito", {
+        position: "top-right",
+        progressClassName: "custom-progress",
+      });
+      queryClient.invalidateQueries({ queryKey: ["clientes"] });
     },
   });
 
   const { mutate: customerDeleteMutate } = useMutation({
     mutationFn: deleteMultipleCustomers,
-      onError: (error) => {
-          toast.error(`${error.message}`, {
-          position: "top-right",
-          });
-      },
-      onSuccess: () => {
-          toast.success("Cliente(s) eliminado(s) con éxito", {
-          position: "top-right",
-          progressClassName: "custom-progress",
-          });
-        queryClient.invalidateQueries({ queryKey: ['clientes'] });
+    onError: (error) => {
+      toast.error(`${error.message}`, { position: "top-right" });
+    },
+    onSuccess: () => {
+      toast.success("Cliente(s) eliminado(s) con exito", {
+        position: "top-right",
+        progressClassName: "custom-progress",
+      });
+      queryClient.invalidateQueries({ queryKey: ["clientes"] });
     },
   });
 
@@ -102,72 +94,115 @@ const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
   const handleClose = () => {
     setModalOpen(false);
     setResetChecks(true);
-    setIsEdit([])
+    setIsEdit([]);
   };
 
-  const handleDelete = async () => {
-    try {
-      alert(`¿Estás seguro de que deseas eliminar cliente(s)?`);
-      customerDeleteMutate(isEdit);
-    } catch (error) {
-      toast.error((error as Error).message);
-    }
+  const handleDelete = () => {
+    customerDeleteMutate(isEdit);
   };
+
+  const handleSelectionChange = useCallback((ids: number[]) => {
+    setIsEdit(ids);
+  }, []);
+
+  const handleResetComplete = useCallback(() => {
+    setResetChecks(false);
+  }, []);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+
+    const handleEscClose = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setModalOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleEscClose);
+    return () => window.removeEventListener("keydown", handleEscClose);
+  }, [modalOpen]);
 
   return (
-    <div className="p-4 bg-gray-50 rounded-lg">
-      <div className="flex flex-col lg:flex-row md:items-center md:justify-between mb-4 gap-2">
-        <h1 className={styles.title}>Clientes</h1>
+    <div className="space-y-6">
+      <header className="bg-white border border-primary/10 rounded-xl p-6">
+        <div className="flex flex-wrap justify-between items-center gap-4">
+          <div>
+            <h2 className="text-3xl font-black text-primary tracking-tight">Clientes</h2>
+            <p className="text-primary/60 text-sm mt-1">Gestion de clientes y datos de facturacion.</p>
+          </div>
+        </div>
+      </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+      <div className="flex flex-col lg:flex-row md:items-center md:justify-between gap-4">
+        <div className="relative w-full md:max-w-md">
+          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary/40">
+            search
+          </span>
           <input
             type="text"
             placeholder="Buscar cliente..."
             value={searchTerm}
             onChange={handleSearchChange}
-            className="px-3 py-2 border border-gray-300 rounded-md w-full"
+            className="w-full pl-10 pr-4 py-2.5 bg-white border border-primary/10 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none text-sm"
           />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           {(isAdmin || isTrabajador) && (
-          <button
-            onClick={handleCreateCustomer}
-            className={styles.buttonCrearProducto}
-          >
-            Crear
-          </button>
+            <button
+              onClick={handleCreateCustomer}
+              className="px-4 py-2.5 rounded-lg font-semibold text-sm transition-colors bg-primary text-white hover:bg-primary/90"
+            >
+              Crear
+            </button>
           )}
           {(isAdmin || isTrabajador) && (
-          <button
-            onClick={handleEditCustomer}
-            disabled={isEdit.length === 0 || isEdit.length > 1}
-            className={`px-4 py-2 rounded font-semibold transition 
-              ${isEdit.length === 0 || isEdit.length > 1
-                ? 'bg-gray-300 text-gray-600 cursor-not-allowed'
-                : 'bg-green-600 text-white hover:bg-green-700'}`}
-          >
-            Editar
-          </button>
+            <button
+              onClick={handleEditCustomer}
+              disabled={isEdit.length !== 1}
+              className={`px-4 py-2.5 rounded-lg font-semibold text-sm transition-colors ${
+                isEdit.length !== 1
+                  ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                  : "bg-emerald-600 text-white hover:bg-emerald-700"
+              }`}
+            >
+              Editar
+            </button>
           )}
           {isAdmin && (
-          <button
-            onClick={handleDelete}
-            disabled={isEdit.length === 0}
-            className={`px-4 py-2 rounded font-semibold transition
-              ${isEdit.length === 0
-                ? 'bg-gray-300 text-gray-600 cursor-not-allowed'
-                : 'bg-red-600 text-white hover:bg-red-700'}`}
-          >
-            Eliminar
-          </button>
-          )} 
-        </div> 
+            <button
+              onClick={handleDelete}
+              disabled={isEdit.length === 0}
+              className={`px-4 py-2.5 rounded-lg font-semibold text-sm transition-colors ${
+                isEdit.length === 0
+                  ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                  : "bg-red-600 text-white hover:bg-red-700"
+              }`}
+            >
+              Eliminar
+            </button>
+          )}
+        </div>
       </div>
 
-      <CustomersList onEdit={(id) => setIsEdit(id)} resetChecks={resetChecks}
-      onResetComplete={() => setResetChecks(false)} searchTerm={searchTerm}/>
+      <CustomersList
+        onEdit={handleSelectionChange}
+        resetChecks={resetChecks}
+        onResetComplete={handleResetComplete}
+        searchTerm={searchTerm}
+      />
 
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <ModalCustomers onClose={handleClose} onSave={handleSaveCustomer} onEdit={isEdit.length > 0 ? isEdit[0] : undefined}/>
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 p-4 md:p-8"
+          onClick={handleClose}
+        >
+          <div onClick={(e) => e.stopPropagation()}>
+            <ModalCustomers
+              onClose={handleClose}
+              onSave={handleSaveCustomer}
+              onEdit={isEdit.length > 0 ? isEdit[0] : undefined}
+            />
+          </div>
         </div>
       )}
     </div>
@@ -175,4 +210,3 @@ const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 };
 
 export default CustomersPage;
-

@@ -1,12 +1,10 @@
 import Catalogo from "../../../components/ecommercecomponents/landingcomponents/Catalogo";
 
-function ProductsPage() {
-  
-  
+function ProductPage() {
   return (
-   <Catalogo/>
+    <Catalogo />
   );
 }
 
 
-export default ProductsPage;
+export default ProductPage;

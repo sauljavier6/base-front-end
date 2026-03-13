@@ -25,7 +25,6 @@ const ModalCajas = ({ onClose, onEdit }: ModalCajasProps) => {
     estado: true,
   });
 
-
   useEffect(() => {
     if (onEdit) {
       fetchBatch(onEdit);
@@ -45,7 +44,7 @@ const ModalCajas = ({ onClose, onEdit }: ModalCajasProps) => {
         operador: idusuario,
       }));
     } catch (error) {
-      console.error("Error al obtener el lote:", error);
+      console.error("Error loading batch:", error);
     }
   };
 
@@ -66,9 +65,7 @@ const ModalCajas = ({ onClose, onEdit }: ModalCajasProps) => {
   const { mutate } = useMutation({
     mutationFn: postBatch,
     onError: (error) => {
-      toast.error(`${error.message}`, {
-        position: "top-right",
-      });
+      toast.error(`${error.message}`, { position: "top-right" });
     },
     onSuccess: () => {
       setFormData({
@@ -78,7 +75,7 @@ const ModalCajas = ({ onClose, onEdit }: ModalCajasProps) => {
         estado: true,
       });
       onClose();
-      toast.success("Lote creado con éxito", {
+      toast.success("Lote creado con exito", {
         position: "top-right",
         progressClassName: "custom-progress",
       });
@@ -89,9 +86,7 @@ const ModalCajas = ({ onClose, onEdit }: ModalCajasProps) => {
   const { mutate: editMutate } = useMutation({
     mutationFn: putBatch,
     onError: (error) => {
-      toast.error(`${error.message}`, {
-        position: "top-right",
-      });
+      toast.error(`${error.message}`, { position: "top-right" });
     },
     onSuccess: () => {
       setFormData({
@@ -101,7 +96,7 @@ const ModalCajas = ({ onClose, onEdit }: ModalCajasProps) => {
         estado: true,
       });
       onClose();
-      toast.success("Lote cerrado con éxito", {
+      toast.success("Lote cerrado con exito", {
         position: "top-right",
         progressClassName: "custom-progress",
       });
@@ -110,18 +105,19 @@ const ModalCajas = ({ onClose, onEdit }: ModalCajasProps) => {
   });
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
     if (onEdit) {
-      const data = {
+      const payload = {
         id_batch: onEdit,
         operador: idusuario || "",
         lote: formData.lote,
@@ -129,91 +125,84 @@ const ModalCajas = ({ onClose, onEdit }: ModalCajasProps) => {
         estado: formData.estado,
       };
 
-      editMutate(data);
+      editMutate(payload);
     } else {
       mutate({
         ...formData,
         operador: idusuario || "",
       });
     }
-
-    onClose();
   };
 
   const handleDownload = async (e: React.FormEvent) => {
     e.preventDefault();
-   await getCorteCaja(formData.lote);
+    await getCorteCaja(formData.lote);
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
-        {/* Header */}
-        <div className="flex justify-between items-center border-b pb-3 mb-4">
-          <h2 className="text-xl font-bold text-gray-800">Crear lote</h2>
-          <button onClick={onClose} className="p-2 rounded hover:bg-gray-100">
-            <img src="/icons/close.png" alt="Cerrar" className="w-5 h-5" />
-          </button>
+    <div className="bg-white rounded-xl border border-primary/10 p-4 md:p-6">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 gap-4">
+          <input
+            type="text"
+            name="operador"
+            value={formData.operador}
+            onChange={handleChange}
+            placeholder="Operador"
+            className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
+          />
+          <input
+            type="text"
+            name="lote"
+            value={formData.lote}
+            onChange={handleChange}
+            placeholder="Lote"
+            className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
+          />
+          <input
+            type="date"
+            name="fecha"
+            value={formData.fecha}
+            onChange={handleChange}
+            placeholder="Fecha"
+            className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
+          />
+
+          <select
+            name="estado"
+            value={String(formData.estado)}
+            onChange={(e) =>
+              setFormData({ ...formData, estado: e.target.value === "true" })
+            }
+            className="w-full px-4 py-2.5 border border-primary/15 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
+          >
+            <option value="true">Abierto</option>
+            <option value="false">Cerrado</option>
+          </select>
         </div>
 
-        {/* Formulario */}
-        <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 md:grid-cols-1 gap-4 mb-6">
-            <input
-              type="text"
-              name="operador"
-              value={formData.operador}
-              onChange={handleChange}
-              placeholder="Nombre del operador"
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-            <input
-              type="text"
-              name="lote"
-              value={formData.lote}
-              onChange={handleChange}
-              placeholder="Lote"
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-            <input
-              type="date"
-              name="fecha"
-              value={formData.fecha}
-              onChange={handleChange}
-              placeholder="Fecha"
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-
-            <select
-              name="estado"
-              value={String(formData.estado)}
-              onChange={(e) =>
-                setFormData({ ...formData, estado: e.target.value === "true" })
-              }
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400"
-            >
-              <option value="true">Abierto</option>
-              <option value="false">Cerrado</option>
-            </select>
-          </div>
-
-          {/* Botón guardar */}
-          <div className="flex justify-center mt-6 gap-4">
-            <button
-              type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-500 transition"
-            >
-              Guardar lote
-            </button>
-            <button
-              onClick={handleDownload}
-              className="px-4 py-2 bg-yellow-300 text-black rounded hover:bg-yellow-200 transition"
-            >
-              Descargar lote
-            </button>
-          </div>
-        </form>
-      </div>
+        <div className="flex flex-col sm:flex-row justify-end mt-6 gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2.5 rounded-lg border border-primary/20 text-primary/70 hover:bg-primary/5 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={handleDownload}
+            className="px-4 py-2.5 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition font-semibold"
+          >
+            Descargar lote
+          </button>
+          <button
+            type="submit"
+            className="px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition font-semibold"
+          >
+            Guardar lote
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

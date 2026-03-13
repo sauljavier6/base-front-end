@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import styles from "./Cajas.module.scss";
 import ModalCustomers from "../../sales/customers/modalcustomers/ModalCustomers";
 import { postCustomerSale, postSale, searchProducts } from "../../../api/Post/SaleApi/SaleApi";
 import { useQuery } from "@tanstack/react-query";
@@ -128,7 +127,7 @@ interface CajasProps {
           setPaymentMethod("");
           setAmount("");
           setReference("");
-          toast.success("Venta registrada con éxito", {
+          toast.success("Venta registrada con exito", {
           position: "top-right",
           progressClassName: "custom-progress",
           });
@@ -145,7 +144,7 @@ interface CajasProps {
       },
       onSuccess: (data) => {
           setCustomerData(data.data);
-          toast.success("Cliente registrado con éxito", {
+          toast.success("Cliente registrado con exito", {
           position: "top-right",
           progressClassName: "custom-progress",
           });
@@ -161,7 +160,7 @@ interface CajasProps {
           });
       },
       onSuccess: () => {
-          toast.success("Ticket enviado con éxito", {
+          toast.success("Ticket enviado con exito", {
           position: "top-right",
           progressClassName: "custom-progress",
           });
@@ -216,9 +215,9 @@ interface CajasProps {
     };
 
     const handleAddPayment = () => {
-      if (!paymentMethod || !amount) return;
+      if (!paymentMethod || Number(amount || 0) <= 0) return;
 
-      const selectedPaymentData = paymentsData.data.find(
+      const selectedPaymentData = paymentsData?.data?.find(
         (p: PaymentSale) => p.ID_Payment === Number(paymentMethod)
       );
 
@@ -256,7 +255,20 @@ interface CajasProps {
       }
     };
 
-    // Función para manejar el retiro de dinero
+    useEffect(() => {
+      if (!modalOpen) return;
+
+      const handleEscClose = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          setModalOpen(false);
+        }
+      };
+
+      window.addEventListener("keydown", handleEscClose);
+      return () => window.removeEventListener("keydown", handleEscClose);
+    }, [modalOpen]);
+
+    // Funcion para manejar el retiro de dinero
     const [idRetiro, setIdRetiro] = useState<number | null>(null);
     const [dataRetiro, setdataRetiro] = useState({
       Amount: "",
@@ -303,17 +315,15 @@ interface CajasProps {
     const isFormValid = Number(dataRetiro.Amount) > 0 && dataRetiro.Description.trim() !== "" && dataRetiro.Payment !== "";
 
     return (
-      <div className="p-6 bg-white rounded-xl shadow-md max-w-3xl mx-auto">
+      <div className="space-y-6">
         
         {/* Encabezado */}
-        <div className="flex justify-start gap-0 mb-6 bg-gray-200 p-0 rounded-full text-sm w-44">
+        <div className="flex justify-start gap-1 mb-2 bg-primary/5 p-1 rounded-full text-sm w-48">
           <button
             type="button"
             onClick={() => setActiveTab("caja")}
             className={`px-4 py-2 rounded ${
-              activeTab === "caja"
-                ? styles.tabActive
-                : styles.tabinActive
+              activeTab === "caja" ? "bg-primary text-white" : "bg-white text-primary/70 hover:bg-primary/10"
             }`}
           >
             Caja
@@ -322,9 +332,7 @@ interface CajasProps {
             type="button"
             onClick={() => setActiveTab("retiro")}
             className={`px-4 py-2 rounded ${
-              activeTab === "retiro"
-                ? styles.tabActive
-                : styles.tabinActive
+              activeTab === "retiro" ? "bg-primary text-white" : "bg-white text-primary/70 hover:bg-primary/10"
             }`}
           >
             Retiro
@@ -333,14 +341,14 @@ interface CajasProps {
 
         {activeTab === "caja" && (  
         <>
-        <div className="mb-4 relative">
+        <section className="bg-white border border-primary/10 rounded-xl p-6 shadow-sm relative">
           <div className="flex justify-between items-center">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar producto..."
-              className="border rounded px-3 py-2 w-full mr-2"
+              className="border border-primary/15 rounded-lg px-3 py-2.5 w-full mr-2 focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
             />
             <button
               onClick={() => {
@@ -349,7 +357,7 @@ interface CajasProps {
                 );
                 setSelectedProductsDelete([]);
               }}
-              className={styles.removeButton}
+              className="px-4 py-2.5 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors"
             >
               Quitar
             </button>
@@ -358,7 +366,7 @@ interface CajasProps {
           {data?.map((product:any) => (
             <li
               key={product.ID_Product}
-              className="px-4 py-2 hover:bg-gray-100 cursor-pointer list-none"
+              className="px-4 py-2 hover:bg-primary/[0.04] cursor-pointer list-none border-x border-primary/10 bg-white"
             >
               <span>{product.Description} - {product.Code}</span>
               <ul className="pl-4">
@@ -395,7 +403,7 @@ interface CajasProps {
                       setSearch('');
                     }}
 
-                    className="py-1 pl-4 hover:bg-gray-200 cursor-pointer"
+                    className="py-1 pl-4 hover:bg-primary/10 cursor-pointer rounded"
                   >
                     Variante: {variant.Description} - ${variant.Saleprice}
                   </li>
@@ -405,19 +413,19 @@ interface CajasProps {
           ))}
 
           {search.length > 0 && !isLoading && data?.length === 0 && (
-            <div className="absolute top-full left-0 w-full bg-white border border-gray-300 rounded shadow-md z-10 px-4 py-2 text-gray-500">
+            <div className="absolute top-full left-0 w-full bg-white border border-primary/20 rounded-lg shadow-md z-10 px-4 py-2 text-primary/50">
               No se encontraron productos.
             </div>
           )}
-        </div>
+        </section>
 
-        <div className="border rounded p-4 mb-4 overflow-x-auto">
-          <h3 className="font-semibold mb-2">Productos en venta</h3>
+        <section className="bg-white border border-primary/10 rounded-xl p-6 shadow-sm overflow-x-auto">
+          <h3 className="text-lg font-black text-primary mb-3">Productos en venta</h3>
 
           {/* Vista tabla en pantallas medianas y grandes */}
           <table className="hidden sm:table w-full text-sm">
             <thead>
-              <tr className="border-b">
+              <tr className="border-b border-primary/10 text-primary/60 uppercase text-xs">
                 <th className="text-left">
                   <input
                     type="checkbox"
@@ -432,14 +440,14 @@ interface CajasProps {
                   />
                 </th>
                 <th className="text-left">Producto</th>
-                <th>Cantidad</th>
-                <th>Precio</th>
-                <th>Subtotal</th>
+                <th className="text-center">Cantidad</th>
+                <th className="text-center">Precio</th>
+                <th className="text-center">Subtotal</th>
               </tr>
             </thead>
             <tbody>
               {products.map((p) => (
-                <tr key={p.id} className="border-b">
+                <tr key={p.id} className="border-b border-primary/10 hover:bg-primary/[0.02]">
                   <td>
                     <input
                       type="checkbox"
@@ -469,23 +477,23 @@ interface CajasProps {
                           )
                         );
                       }}
-                      className="w-16 text-center border rounded px-1 py-0.5"
+                      className="w-16 text-center border border-primary/20 rounded px-1 py-0.5"
                       required
                     />
                   </td>
-                  <td className="text-center">${p.price}</td>
-                  <td className="text-center">${(p.price * p.quantity).toFixed(2)}</td>
+                  <td className="text-center text-primary/80">${p.price}</td>
+                  <td className="text-center text-primary font-semibold">${(p.price * p.quantity).toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
-          {/* Vista tipo cards en móviles */}
+          {/* Vista tipo cards en moviles */}
           <div className="sm:hidden space-y-3">
             {products.map((p) => (
               <div
                 key={p.id}
-                className="border rounded-lg p-3 shadow-sm flex flex-col gap-2"
+                className="border border-primary/10 rounded-lg p-3 shadow-sm flex flex-col gap-2"
               >
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-2">
@@ -501,11 +509,11 @@ interface CajasProps {
                     />
                     <span className="font-medium">{p.name}</span>
                   </div>
-                  <span className="text-gray-700 font-semibold">${p.price}</span>
+                  <span className="text-primary/80 font-semibold">${p.price}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-500">Cantidad:</span>
+                  <span className="text-sm text-primary/60">Cantidad:</span>
                   <input
                     type="number"
                     min={1}
@@ -521,13 +529,13 @@ interface CajasProps {
                         )
                       );
                     }}
-                    className="w-20 text-center border rounded px-1 py-0.5"
+                    className="w-20 text-center border border-primary/20 rounded px-1 py-0.5"
                     required
                   />
                 </div>
 
-                <div className="flex justify-between items-center border-t pt-2">
-                  <span className="font-medium">Subtotal:</span>
+                <div className="flex justify-between items-center border-t border-primary/10 pt-2">
+                  <span className="font-medium text-primary/70">Subtotal:</span>
                   <span className="text-green-600 font-semibold">
                     ${(p.price * p.quantity).toFixed(2)}
                   </span>
@@ -535,25 +543,28 @@ interface CajasProps {
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="flex flex-col md:flex-wrap md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-          <div className="text-sm w-full md:flex-1 md:min-w-[200px]">
-            <p>Subtotal: ${subtotal.toFixed(2)}</p>
-            <p>IVA: ${iva.toFixed(2)}</p>
-            <p className="font-semibold">Total: ${total.toFixed(2)}</p>
+        <section className="bg-white border border-primary/10 rounded-xl p-6 shadow-sm">
+          <div className="flex flex-col md:flex-wrap md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="grid grid-cols-2 gap-3 text-sm w-full md:flex-1 md:min-w-[220px]">
+            <p className="text-primary/70">Subtotal: <span className="font-semibold text-primary">${subtotal.toFixed(2)}</span></p>
+            <p className="text-primary/70">IVA: <span className="font-semibold text-primary">${iva.toFixed(2)}</span></p>
+            <p className="text-primary/70">Total: <span className="font-semibold text-primary">${total.toFixed(2)}</span></p>
           </div>
-          <button onClick={handleCreateCustomer} className={styles.buttonAgregarCliente}>
+          <button onClick={handleCreateCustomer} className="px-4 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors">
             + Agregar cliente
           </button>
         </div>
+        </section>
 
-        <div className="flex flex-col md:flex-wrap md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+        <section className="bg-white border border-primary/10 rounded-xl p-6 shadow-sm space-y-4">
+        <div className="flex flex-col md:flex-wrap md:flex-row justify-between items-start md:items-center gap-4">
           <div className="text-sm w-full md:flex-1 md:min-w-[200px]">
             <select
               id="tipoPago"
               name="tipoPago"
-              className="border rounded px-3 py-2 w-full"
+              className="border border-primary/15 rounded-lg px-3 py-2.5 w-full focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
               value={selectedState}
               onChange={(e) => setSelectedState(Number(e.target.value))}
             >
@@ -571,11 +582,11 @@ interface CajasProps {
             <select
               id="metodoPago"
               name="metodoPago"
-              className="border rounded px-3 py-2 w-full"
+              className="border border-primary/15 rounded-lg px-3 py-2.5 w-full focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value)}
             >
-              <option value="">Selecciona un método de pago</option>
+              <option value="">Selecciona un metodo de pago</option>
               {paymentsData?.data?.map((payment: any) => (
                 <option key={payment.ID_Payment} value={payment.ID_Payment}>
                   {payment.Description}
@@ -588,7 +599,7 @@ interface CajasProps {
         {paymentMethod && (
           <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 gap-4">
             <div className="w-full">
-              <label htmlFor="paymentAmount" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="paymentAmount" className="block text-sm font-medium text-primary/70 mb-1">
                 Monto del pago
               </label>
               <input
@@ -598,14 +609,14 @@ interface CajasProps {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="Ej. 500.00"
-                className="w-full max-w-full border rounded px-3 py-2"
+                className="w-full max-w-full border border-primary/15 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
                 required
               />
             </div>
 
             <div className="w-full">
-              <label htmlFor="reference" className="block text-sm font-medium text-gray-700">
-                Número de referencia/Notas
+              <label htmlFor="reference" className="block text-sm font-medium text-primary/70 mb-1">
+                Numero de referencia/Notas
               </label>
               <input
                 type="text"
@@ -614,7 +625,7 @@ interface CajasProps {
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
                 placeholder="Ej. #REF1234"
-                className="w-full max-w-full border rounded px-3 py-2"
+                className="w-full max-w-full border border-primary/15 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
               />
             </div>
 
@@ -622,8 +633,8 @@ interface CajasProps {
               <button
                 type="button"
                 onClick={handleAddPayment}
-                disabled={!amount}
-                className="w-full sm:w-auto bg-blue-600 text-white font-semibold py-2 px-4 rounded hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={Number(amount || 0) <= 0}
+                className="w-full sm:w-auto bg-primary text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Agregar pago
               </button>
@@ -633,23 +644,23 @@ interface CajasProps {
 
         {selectedPayment.length > 0 && (
           <div className="mt-6">
-            <h3 className="font-semibold mb-2">Pagos agregados:</h3>
+            <h3 className="text-lg font-black text-primary mb-3">Pagos agregados</h3>
 
-            <div className="hidden md:grid grid-cols-4 gap-4 font-semibold text-gray-700 border-b pb-1 mb-2">
-              <span>Método</span>
+            <div className="hidden md:grid grid-cols-4 gap-4 font-semibold text-primary/60 border-b border-primary/10 pb-1 mb-2 uppercase text-xs">
+              <span>Metodo</span>
               <span>Monto</span>
               <span>Referencia</span>
-              <span>Acción</span>
+              <span>Accion</span>
             </div>
 
             <div className="space-y-2">
               {selectedPayment.map((p, i) => (
                 <div
                   key={i}
-                  className="grid md:grid-cols-4 gap-4 bg-gray-50 p-2 rounded border text-sm items-center"
+                  className="grid md:grid-cols-4 gap-4 bg-primary/[0.03] p-2 rounded border border-primary/10 text-sm items-center"
                 >
                   <div className="flex md:block justify-between">
-                    <span className="font-medium md:hidden">Método: </span>
+                    <span className="font-medium md:hidden">Metodo: </span>
                     <span>{p.Description}</span>
                   </div>
 
@@ -660,11 +671,11 @@ interface CajasProps {
 
                   <div className="flex md:block justify-between">
                     <span className="font-medium md:hidden">Referencia: </span>
-                    <span>{p.ReferenceNumber || "—"}</span>
+                    <span>{p.ReferenceNumber || "-"}</span>
                   </div>
 
                   <div className="flex md:block justify-between">
-                    <span className="font-medium md:hidden">Acción: </span>
+                    <span className="font-medium md:hidden">Accion: </span>
                     <button
                       onClick={() => handleDeletePayment(i)}
                       className="text-red-600 hover:underline"
@@ -679,17 +690,17 @@ interface CajasProps {
         )}
 
 
-        <div className="flex flex-col sm:flex-row flex-wrap mt-10 gap-2 sm:justify-end w-full">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2 sm:justify-end w-full">
           <button
             onClick={handleImpresTicket}
-            className="w-full sm:w-auto bg-green-600 text-white font-semibold py-2 px-4 rounded hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto bg-emerald-600 text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={!idSale}
           >
             Imprimir ticket
           </button>
           <button
             onClick={handleSendTicket}
-            className="w-full sm:w-auto bg-yellow-500 text-white font-semibold py-2 px-4 rounded hover:bg-yellow-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto bg-amber-500 text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-amber-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={!idSale}
           >
             Enviar por correo
@@ -697,20 +708,21 @@ interface CajasProps {
           <button
             onClick={handleSaveSale}
             disabled={products.length === 0}
-            className="w-full sm:w-auto bg-blue-600 text-white font-semibold py-2 px-4 rounded hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto bg-primary text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Completar
           </button>
         </div>
+        </section>
         </>
         )}
 
         {activeTab === "retiro" && (
-          <div className="border rounded p-4 mb-4 bg-white shadow">
-            <h3 className="font-semibold text-lg mb-4">Retiro de dinero</h3>
+          <section className="bg-white border border-primary/10 rounded-xl p-6 shadow-sm">
+            <h3 className="text-lg font-black text-primary mb-4">Retiro de dinero</h3>
 
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1" htmlFor="monto">
+              <label className="block text-sm font-medium text-primary/70 mb-1" htmlFor="monto">
                 Monto a retirar
               </label>
               <input
@@ -721,25 +733,25 @@ interface CajasProps {
                   setdataRetiro({ ...dataRetiro, Amount: e.target.value })
                 }
                 placeholder="Ingrese el monto..."
-                className="w-full border rounded px-3 py-2 text-sm"
+                className="w-full border border-primary/15 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
                 required
               />
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Lote</label>
+              <label className="block text-sm font-medium text-primary/70 mb-1">Lote</label>
               <input
                 type="text"
                 name="Batch"
                 value={`Lote: #${dataRetiro.Batch}`}
                 disabled
-                className="w-full border rounded px-3 py-2 text-sm bg-gray-100"
+                className="w-full border border-primary/15 rounded-lg px-3 py-2.5 text-sm bg-primary/[0.03]"
                 required
               />
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1" htmlFor="descripcion">
+              <label className="block text-sm font-medium text-primary/70 mb-1" htmlFor="descripcion">
                 Motivo del retiro
               </label>
               <textarea
@@ -750,19 +762,19 @@ interface CajasProps {
                 }
                 placeholder="Motivo del retiro..."
                 rows={3}
-                className="w-full border rounded px-3 py-2 text-sm"
+                className="w-full border border-primary/15 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
                 required
               ></textarea>
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1" htmlFor="tipoPago">
+              <label className="block text-sm font-medium text-primary/70 mb-1" htmlFor="tipoPago">
                 Tipo de retiro
               </label>
               <select
                 id="Payment"
                 name="Payment"
-                className="w-full border rounded px-3 py-2 text-sm"
+                className="w-full border border-primary/15 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/30 outline-none"
                 value={dataRetiro.Payment}
                 onChange={(e) =>
                   setdataRetiro({ ...dataRetiro, Payment: e.target.value })
@@ -770,7 +782,7 @@ interface CajasProps {
                 required
               >
                 <option value="" disabled>
-                  Selecciona un método de pago
+                  Selecciona un metodo de pago
                 </option>
                 {paymentsData?.data?.map((payment: any) => (
                   <option key={payment.ID_Payment} value={payment.ID_Payment}>
@@ -783,7 +795,7 @@ interface CajasProps {
             <div className="flex justify-center gap-4">
               <button
                 onClick={handleSaveRetiro}
-                className={`${styles.buttonAgregarCliente} ${
+                className={`px-4 py-2.5 rounded-lg bg-primary text-white font-semibold hover:bg-primary/90 transition ${
                   !isFormValid ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
                 disabled={!isFormValid}
@@ -791,7 +803,7 @@ interface CajasProps {
                 Confirmar retiro
               </button>
               <button
-                className={`${styles.buttonfacturar} ${
+                className={`px-4 py-2.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition ${
                   idRetiro === null ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
                 disabled={idRetiro === null}
@@ -799,16 +811,24 @@ interface CajasProps {
                 Imprimir ticket
               </button>
             </div>
-          </div>
+          </section>
         )}
 
 
         {modalOpen && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <ModalCustomers onClose={() => setModalOpen(false)} onSave={handleSaveCustomer} />
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 p-4 md:p-8"
+            onClick={() => setModalOpen(false)}
+          >
+            <div onClick={(e) => e.stopPropagation()}>
+              <ModalCustomers onClose={() => setModalOpen(false)} onSave={handleSaveCustomer} />
+            </div>
           </div>
         )}
       </div>
     );
   };
+
+
+
 

@@ -1,15 +1,15 @@
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { getQuotes } from "../../../../api/Post/QuotesApi/QuotesApi";
 
-export interface ISale {
-  ID_Sale: number;
+interface PersonRef {
+  ID_Sale?: number;
   Name: string;
 }
 
-export interface ISale {
-  operator: ISale;
-  user: ISale;
+export interface IQuote {
+  operator?: PersonRef;
+  user?: PersonRef;
   ID_Sale: number;
   ID_User?: number;
   Total: number;
@@ -20,19 +20,19 @@ export interface ISale {
   Batch: string;
 }
 
-interface SaleListProps {
+interface QuoteListProps {
   onSelected: (ids: number[]) => void;
   resetChecks: boolean;
   onResetComplete: () => void;
   searchTerm: string;
 }
 
-const SalesList = ({
+const QuotesList = ({
   onSelected,
   resetChecks,
   onResetComplete,
   searchTerm,
-}: SaleListProps) => {
+}: QuoteListProps) => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [page, setPage] = useState(1);
   const limit = 10;
@@ -43,142 +43,177 @@ const SalesList = ({
     placeholderData: (prev) => prev,
   });
 
+  const quotes: IQuote[] = data?.data || [];
+
   useEffect(() => {
     if (resetChecks) {
       setSelectedIds([]);
       onSelected([]);
       onResetComplete();
     }
-  }, [resetChecks]);
+  }, [resetChecks, onSelected, onResetComplete]);
 
   useEffect(() => {
     onSelected(selectedIds);
-  }, [selectedIds]);
+  }, [selectedIds, onSelected]);
+
+  useEffect(() => {
+    setSelectedIds([]);
+    onSelected([]);
+  }, [page, searchTerm, onSelected]);
 
   const handleCheckboxChange = (id: number) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
   const handleSelectAll = () => {
-    if (!data?.data) return;
+    if (!quotes.length) return;
 
-    if (selectedIds.length === data.data.length) {
+    if (selectedIds.length === quotes.length) {
       setSelectedIds([]);
     } else {
-      const allIds = data.data.map((prod: ISale) => prod.ID_Sale);
-      setSelectedIds(allIds);
+      setSelectedIds(quotes.map((q) => q.ID_Sale));
     }
   };
 
+  const totalQuotes = quotes.reduce((acc, q) => acc + Number(q.Total || 0), 0);
+  const totalDebt = quotes.reduce((acc, q) => acc + Number(q.Balance_Total || 0), 0);
+  const pendingQuotes = useMemo(
+    () => quotes.filter((q) => Number(q.Balance_Total || 0) > 0).length,
+    [quotes],
+  );
+
   return (
     <>
-      <div className="overflow-x-auto border rounded-md shadow-sm">
-        <table className="min-w-full text-sm text-left">
-          <thead className="bg-gray-100 text-gray-700 uppercase">
-            <tr>
-              <th className="px-2 py-2">
-                <input
-                  type="checkbox"
-                  checked={
-                    selectedIds.length === data?.data?.length &&
-                    data?.data?.length > 0
-                  }
-                  onChange={handleSelectAll}
-                />
-              </th>
-              <th className="px-2 py-2">Num Cotización</th>
-              <th className="px-2 py-2">Cliente</th>
-              <th className="px-2 py-2">Total</th>
-              <th className="px-2 py-2">Deuda</th>
-              <th className="px-2 py-2">Cajero</th>
-              <th className="px-2 py-2">Lote</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data?.data?.map((prod: ISale) => (
-              <tr key={prod.ID_Sale} className="border-t">
-                <td className="px-2 py-2">
+      <div className="bg-white rounded-xl border border-primary/10 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-primary/5 border-b border-primary/10">
+                <th className="px-4 py-4">
                   <input
                     type="checkbox"
-                    checked={selectedIds.includes(prod.ID_Sale)}
-                    onChange={() => handleCheckboxChange(prod.ID_Sale)}
-                    onClick={(e) => e.stopPropagation()}
+                    checked={selectedIds.length === quotes.length && quotes.length > 0}
+                    onChange={handleSelectAll}
+                    className="rounded border-primary/30 text-primary focus:ring-primary"
                   />
-                </td>
-                <td className="px-2 py-2">{prod.ID_Sale}</td>
-                <td className="px-2 py-2">
-                  {prod.ID_User ? prod.user.Name : "Cliente no asignado"}
-                </td>
-                <td className="px-2 py-2">{prod.Total}</td>
-                <td className="px-2 py-2">${prod.Balance_Total}</td>
-                <td className="px-2 py-2">{prod.operator.Name}</td>
-                <td className="px-2 py-2">{prod.Batch}</td>
+                </th>
+                <th className="px-6 py-4 text-xs font-bold text-primary/60 uppercase tracking-wider">
+                  Num Cotizacion
+                </th>
+                <th className="px-6 py-4 text-xs font-bold text-primary/60 uppercase tracking-wider">
+                  Cliente
+                </th>
+                <th className="px-6 py-4 text-xs font-bold text-primary/60 uppercase tracking-wider">
+                  Total
+                </th>
+                <th className="px-6 py-4 text-xs font-bold text-primary/60 uppercase tracking-wider">
+                  Deuda
+                </th>
+                <th className="px-6 py-4 text-xs font-bold text-primary/60 uppercase tracking-wider">
+                  Cajero
+                </th>
+                <th className="px-6 py-4 text-xs font-bold text-primary/60 uppercase tracking-wider">
+                  Lote
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-primary/10">
+              {quotes.map((q) => (
+                <tr key={q.ID_Sale} className="hover:bg-primary/[0.02] transition-colors">
+                  <td className="px-4 py-4">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(q.ID_Sale)}
+                      onChange={() => handleCheckboxChange(q.ID_Sale)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="rounded border-primary/30 text-primary focus:ring-primary"
+                    />
+                  </td>
+                  <td className="px-6 py-4 text-sm font-semibold text-primary">{q.ID_Sale}</td>
+                  <td className="px-6 py-4 text-sm text-primary/70">
+                    {q.ID_User ? q.user?.Name : "Cliente no asignado"}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-primary/70 font-semibold">${q.Total}</td>
+                  <td className="px-6 py-4 text-sm font-semibold">
+                    <span
+                      className={
+                        Number(q.Balance_Total || 0) > 0 ? "text-amber-600" : "text-emerald-600"
+                      }
+                    >
+                      ${q.Balance_Total}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-primary/70">{q.operator?.Name || "-"}</td>
+                  <td className="px-6 py-4 text-sm text-primary/70">{q.Batch || "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="px-6 py-4 bg-primary/5 border-t border-primary/10 flex items-center justify-between">
+          <p className="text-xs text-primary/60">
+            Mostrando {quotes.length > 0 ? 1 : 0} a {quotes.length} de {data?.total || quotes.length} cotizaciones
+          </p>
+          <div className="flex gap-2">
+            <button
+              disabled={page === 1}
+              onClick={() => setPage((old) => Math.max(old - 1, 1))}
+              className="p-1.5 rounded-lg border border-primary/20 text-primary/60 hover:bg-white transition-colors disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[20px]">chevron_left</span>
+            </button>
+            <button
+              disabled={page >= (data?.totalPages || 1)}
+              onClick={() => setPage((old) => old + 1)}
+              className="p-1.5 rounded-lg border border-primary/20 text-primary/60 hover:bg-white transition-colors disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+            </button>
+          </div>
+        </div>
       </div>
-      <div className="flex justify-end items-center mt-4 space-x-2">
-        <button
-          disabled={page === 1}
-          onClick={() => setPage((old) => Math.max(old - 1, 1))}
-          className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50 flex items-center justify-center"
-        >
-          <img
-            src="/icons/flecha-negra.png"
-            alt="Anterior"
-            className="w-4 h-4"
-          />
-        </button>
 
-        {data && data.totalPages >= 1 && (
-          <>
-            {(() => {
-              const maxButtons = 5;
-              let start = Math.max(1, page - Math.floor(maxButtons / 2));
-              let end = start + maxButtons - 1;
-
-              if (end > data.totalPages) {
-                end = data.totalPages;
-                start = Math.max(1, end - maxButtons + 1);
-              }
-
-              return Array.from(
-                { length: end - start + 1 },
-                (_, i) => start + i
-              ).map((num) => (
-                <button
-                  key={num}
-                  onClick={() => setPage(num)}
-                  className={`px-3 py-1 rounded ${
-                    page === num
-                      ? "bg-blue-500 text-white"
-                      : "bg-gray-200 hover:bg-gray-300"
-                  }`}
-                >
-                  {num}
-                </button>
-              ));
-            })()}
-          </>
-        )}
-
-        <button
-          disabled={page >= (data?.totalPages || 1)}
-          onClick={() => setPage((old) => old + 1)}
-          className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50 flex items-center justify-center"
-        >
-          <img
-            src="/icons/flecha-negra.png"
-            alt="Siguiente"
-            className="w-4 h-4 transform rotate-180"
-          />
-        </button>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+        <div className="bg-white p-6 rounded-xl border border-primary/10 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+              <span className="material-symbols-outlined">request_quote</span>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-primary/60 uppercase">Monto Cotizado</p>
+              <p className="text-2xl font-black text-primary">${totalQuotes.toFixed(2)}</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-xl border border-primary/10 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-600">
+              <span className="material-symbols-outlined">warning</span>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-primary/60 uppercase">Deuda Pendiente</p>
+              <p className="text-2xl font-black text-amber-600">${totalDebt.toFixed(2)}</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-xl border border-primary/10 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+              <span className="material-symbols-outlined">task_alt</span>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-primary/60 uppercase">Cotizaciones con Deuda</p>
+              <p className="text-2xl font-black text-primary">{pendingQuotes}</p>
+            </div>
+          </div>
+        </div>
       </div>
     </>
   );
 };
 
-export default SalesList;
+export default QuotesList;
